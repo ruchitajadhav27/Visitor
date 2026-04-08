@@ -9,43 +9,23 @@ function App() {
   const [showMain, setShowMain] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
-<<<<<<< HEAD
-  // If we haven't clicked "Get Started" on Splash, show Splash
+  // 1. Show Splash Screen first
   if (!showMain) {
     return <Splash onGetStarted={() => setShowMain(true)} />;
   }
 
-  // If we clicked the Admin icon, show Login
+  // 2. Show Login Screen if Admin icon is clicked
   if (isLoggingIn) {
     return <Login onBack={() => setIsLoggingIn(false)} />;
   }
 
-  // Otherwise, show the main website
+  // 3. Show Main Website
   return (
     <main className="flex flex-col min-h-screen">
-      {/* Passing the function here fixes the ReferenceError */}
       <Header onAdminClick={() => setIsLoggingIn(true)} />
-      
-      <div className="flex-grow flex items-center justify-center bg-slate-100">
-          <h2 className="text-xl text-gray-400">Main Dashboard Content...</h2>
-      </div>
-
+      <Home />
       <Footer />
     </main>
-=======
-  return (
-    <>
-      {!showMain ? (
-        <Splash onGetStarted={() => setShowMain(true)} />
-      ) : (
-        <>
-          <Header />
-          <Home />
-          <Footer />
-        </>
-      )}
-    </>
->>>>>>> 8809f338510cc07a5f35f1c777fb6a93635602ad
   );
 }
 

@@ -2,20 +2,17 @@ import React, { useEffect, useState } from "react";
 
 const slides = [
   {
-    image:
-      "https://images.unsplash.com/photo-1497366216548-37526070297c",
+    image: "https://images.unsplash.com/photo-1497366216548-37526070297c",
     title: "Visitor & Enquiry Management",
     subtitle: "Handle Visitors, Track Enquiries & Improve Efficiency",
   },
   {
-    image:
-      "https://images.unsplash.com/photo-1556761175-5973dc0f32e7",
+    image: "https://images.unsplash.com/photo-1556761175-5973dc0f32e7",
     title: "Smart Enquiry Tracking",
     subtitle: "Monitor All Enquiries in Real-Time with Ease",
   },
   {
-    image:
-      "https://images.unsplash.com/photo-1521737604893-d14cc237f11d",
+    image: "https://images.unsplash.com/photo-1521737604893-d14cc237f11d",
     title: "Secure & Organized System",
     subtitle: "Manage Data Safely with Smart Automation",
   },
@@ -34,7 +31,6 @@ function Header({ onAdminClick }) {
 
   return (
     <header className="w-full relative h-[90vh] overflow-hidden">
-
       {/* ================= SLIDER ================= */}
       {slides.map((slide, index) => (
         <div
@@ -43,20 +39,11 @@ function Header({ onAdminClick }) {
             index === current ? "opacity-100 z-10" : "opacity-0 z-0"
           }`}
         >
-          <img
-            src={slide.image}
-            className="w-full h-full object-cover"
-          />
-
+          <img src={slide.image} className="w-full h-full object-cover" alt="slide" />
           <div className="absolute inset-0 bg-black/60"></div>
-
           <div className="absolute bottom-24 left-10 text-white max-w-2xl">
             <h2 className="text-6xl font-bold">{slide.title}</h2>
-
-            <p className="text-2xl mt-5 text-gray-300">
-              {slide.subtitle}
-            </p>
-
+            <p className="text-2xl mt-5 text-gray-300">{slide.subtitle}</p>
             <button className="mt-8 bg-[#E25A45] px-10 py-4 rounded-full text-xl font-bold">
               Enquiry Now
             </button>
@@ -67,49 +54,31 @@ function Header({ onAdminClick }) {
       {/* ================= NAVBAR ================= */}
       <div className="absolute top-0 left-0 w-full z-20 bg-black/30 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-6 py-5 flex items-center justify-between">
+          
+          {/* LOGO */}
+          <div className="text-3xl font-bold text-[#E25A45]">Enquiry System</div>
 
-          {/* LOGO (ONLY COLOR CHANGED TO ORANGE) */}
-          <div className="text-3xl font-bold text-[#E25A45]">
-            Enquiry System
-          </div>
-
-          {/* ================= ORANGE GROUP BUTTON ================= */}
+          {/* NAV LINKS */}
           <div className="flex bg-[#E25A45] rounded-full overflow-hidden shadow-lg">
-
-            <a
-              href="#"
-              className="px-8 py-3 text-white font-semibold text-lg hover:bg-[#d14d3a] transition"
-            >
-              Home
-            </a>
-
-            <a
-              href="#"
-              className="px-8 py-3 text-white font-semibold text-lg hover:bg-[#d14d3a] transition"
-            >
-              About
-            </a>
-
-            <a
-              href="#"
-              className="px-8 py-3 text-white font-semibold text-lg hover:bg-[#d14d3a] transition"
-            >
-              Contact
-            </a>
-
+            <a href="#" className="px-8 py-3 text-white font-semibold text-lg hover:bg-[#d14d3a] transition">Home</a>
+            <a href="#" className="px-8 py-3 text-white font-semibold text-lg hover:bg-[#d14d3a] transition">About</a>
+            <a href="#" className="px-8 py-3 text-white font-semibold text-lg hover:bg-[#d14d3a] transition">Contact</a>
           </div>
 
-        {/* RIGHT SIDE - Admin Logo */}
-        <div className="flex items-center space-x-3 cursor-pointer">
-          <img
-            src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png"
-            className="w-12 h-12 rounded-full bg-white p-1"
-          />
-          <span className="text-gray-700 font-medium"></span>
-        </div>
+          {/* RIGHT SIDE - Admin Logo */}
+          <div 
+            className="flex items-center space-x-3 cursor-pointer"
+            onClick={onAdminClick}
+          >
+            <img
+              src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png"
+              className="w-12 h-12 rounded-full bg-white p-1 hover:scale-110 transition-transform" 
+              alt="Admin"
+            />
+          </div>
 
-      </div>
-
+        </div> {/* This closes the max-w-7xl container */}
+      </div> {/* This closes the absolute top-0 navbar container (This was missing!) */}
     </header>
   );
 }
