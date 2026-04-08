@@ -1,6 +1,6 @@
 import React from "react";
 
-function Header() {
+function Header({ onAdminClick }) {
   return (
     <header className="w-full shadow-md bg-white">
       
@@ -26,15 +26,16 @@ function Header() {
         </nav>
 
         {/* RIGHT SIDE - Admin Logo */}
-        <div className="flex items-center space-x-3 cursor-pointer">
+        <div 
+          onClick={onAdminClick} 
+          className="flex items-center space-x-3 cursor-pointer hover:opacity-80 transition"
+        >
           <img
             src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png"
             alt="admin"
             className="w-10 h-10 rounded-full border"
           />
-          <span className="text-gray-700 font-medium"></span>
         </div>
-
       </div>
     </header>                                                                                                           
   );
