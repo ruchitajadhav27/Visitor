@@ -30,7 +30,7 @@ const ScrollToTop = () => {
   );
 };
 
-/* ================= ABOUT SECTION (IMPROVED UI + ANIMATION) ================= */
+/* ================= ABOUT SECTION (ALIGNMENT FIXED) ================= */
 const AboutSection = () => {
   const features = [
     {
@@ -51,11 +51,11 @@ const AboutSection = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#0B1220] text-white flex items-center justify-center p-6 md:p-20 font-sans">
+    <div className="w-full bg-[#0B1220] text-white flex justify-center py-20 px-6 md:px-0 font-sans">
+      {/* Container max-width and margin auto matches the slider perfectly */}
+      <div className="max-w-[90%] w-full grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
 
-      <div className="max-w-7xl w-full grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-
-        {/* LEFT */}
+        {/* LEFT CONTENT */}
         <div className="space-y-8 animate-fade-in">
           <div>
             <h4 className="text-orange-500 text-3xl italic mb-2 animate-pulse">
@@ -72,7 +72,6 @@ const AboutSection = () => {
             <p>We focus on automation, accuracy, and modern digital experience.</p>
           </div>
 
-          {/* BUTTONS WITH HOVER GLOW */}
           <div className="flex gap-6 pt-4">
             <button className="relative px-8 py-4 bg-orange-600 rounded-lg font-bold overflow-hidden group">
               <span className="absolute inset-0 bg-white w-0 group-hover:w-full transition-all duration-300"></span>
@@ -90,7 +89,7 @@ const AboutSection = () => {
           </div>
         </div>
 
-        {/* RIGHT CARDS WITH HOVER ANIMATION */}
+        {/* RIGHT CARDS */}
         <div className="space-y-6">
           {features.map((item, i) => (
             <div
@@ -151,7 +150,7 @@ function Home() {
     <div className="bg-[#0f172a] text-white min-h-screen">
 
       {/* ABOUT SLIDER */}
-      <section className="relative w-full h-[600px] overflow-hidden bg-[#121824]">
+      <section className="relative w-full h-[600px] overflow-hidden bg-[#121824] flex justify-center items-center">
         {aboutSlides.map((slide, index) => (
           <div
             key={index}
@@ -161,8 +160,8 @@ function Home() {
                 : "opacity-0 translate-x-full z-0"
             }`}
           >
-            <div className="max-w-[90%] w-full grid md:grid-cols-2 gap-16 items-center">
-
+            {/* max-width [90%] ensures alignment with section below */}
+            <div className="max-w-[90%] w-full grid md:grid-cols-2 gap-16 items-center px-6 md:px-0">
               <div>
                 <h2 className="text-5xl font-bold">{slide.title}</h2>
                 <p className="text-gray-400 text-xl mt-4">{slide.desc}</p>
@@ -171,13 +170,14 @@ function Home() {
               <img
                 src={slide.image}
                 className="rounded-2xl shadow-2xl h-[400px] object-cover w-full hover:scale-105 transition duration-500"
+                alt="About Slide"
               />
             </div>
           </div>
         ))}
       </section>
 
-      {/* ABOUT SECTION */}
+      {/* ABOUT SECTION (Now Aligned with Slider) */}
       <AboutSection />
 
       {/* BACK TO TOP BUTTON */}
