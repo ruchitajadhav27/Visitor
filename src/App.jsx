@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import Splash from "./pages/Splash";
 import Header from "./Components/Header/Header";
+import Home from "./Components/Home/Home";
 import Footer from "./Components/Footer/Footer";
 import Login from "./pages/Login";
 
@@ -8,6 +9,7 @@ function App() {
   const [showMain, setShowMain] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
+<<<<<<< HEAD
   // If we haven't clicked "Get Started" on Splash, show Splash
   if (!showMain) {
     return <Splash onGetStarted={() => setShowMain(true)} />;
@@ -30,6 +32,20 @@ function App() {
 
       <Footer />
     </main>
+=======
+  return (
+    <>
+      {!showMain ? (
+        <Splash onGetStarted={() => setShowMain(true)} />
+      ) : (
+        <>
+          <Header />
+          <Home />
+          <Footer />
+        </>
+      )}
+    </>
+>>>>>>> 8809f338510cc07a5f35f1c777fb6a93635602ad
   );
 }
 
