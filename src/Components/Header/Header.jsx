@@ -77,8 +77,8 @@ function Header({ onAdminClick }) {
             />
           </div>
 
-        </div> {/* This closes the max-w-7xl container */}
-      </div> {/* This closes the absolute top-0 navbar container (This was missing!) */}
+        </div> 
+      </div> 
     </header>
   );
 }
