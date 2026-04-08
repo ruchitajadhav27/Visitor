@@ -20,6 +20,7 @@ const slides = [
 
 function Header({ onAdminClick }) {
   const [current, setCurrent] = useState(0);
+  const [active, setActive] = useState("Home");
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -31,7 +32,8 @@ function Header({ onAdminClick }) {
 
   return (
     <header className="w-full relative h-[90vh] overflow-hidden">
-      {/* ================= SLIDER ================= */}
+
+      {/* SLIDER */}
       {slides.map((slide, index) => (
         <div
           key={index}
@@ -39,46 +41,85 @@ function Header({ onAdminClick }) {
             index === current ? "opacity-100 z-10" : "opacity-0 z-0"
           }`}
         >
-          <img src={slide.image} className="w-full h-full object-cover" alt="slide" />
+          <img src={slide.image} className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-black/60"></div>
+
           <div className="absolute bottom-24 left-10 text-white max-w-2xl">
             <h2 className="text-6xl font-bold">{slide.title}</h2>
             <p className="text-2xl mt-5 text-gray-300">{slide.subtitle}</p>
-            <button className="mt-8 bg-[#E25A45] px-10 py-4 rounded-full text-xl font-bold">
+
+            <button className="mt-8 bg-[#E25A45] px-10 py-4 rounded-full text-xl font-bold hover:bg-[#d14d3a] transition">
               Enquiry Now
             </button>
           </div>
         </div>
       ))}
 
-      {/* ================= NAVBAR ================= */}
+      {/* NAVBAR */}
       <div className="absolute top-0 left-0 w-full z-20 bg-black/30 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-6 py-5 flex items-center justify-between">
-          
-          {/* LOGO */}
-          <div className="text-3xl font-bold text-[#E25A45]">Enquiry System</div>
 
-          {/* NAV LINKS */}
-          <div className="flex bg-[#E25A45] rounded-full overflow-hidden shadow-lg">
-            <a href="#" className="px-8 py-3 text-white font-semibold text-lg hover:bg-[#d14d3a] transition">Home</a>
-            <a href="#" className="px-8 py-3 text-white font-semibold text-lg hover:bg-[#d14d3a] transition">About</a>
-            <a href="#" className="px-8 py-3 text-white font-semibold text-lg hover:bg-[#d14d3a] transition">Contact</a>
+          {/* LOGO */}
+          <div className="text-3xl font-bold text-[#E25A45]">
+            Enquiry System
           </div>
 
-          {/* RIGHT SIDE - Admin Logo */}
-          <div 
-            className="flex items-center space-x-3 cursor-pointer"
+          {/* ================= UPDATED MENU ================= */}
+          <div className="flex items-center border border-white/50 rounded-full overflow-hidden">
+
+            {/* HOME */}
+            <button
+              onClick={() => setActive("Home")}
+              className={`px-8 py-3 text-base font-semibold transition ${
+                active === "Home"
+                  ? "bg-[#E25A45] text-white"
+                  : "text-white hover:bg-white/10"
+              }`}
+            >
+              Home
+            </button>
+
+            {/* ABOUT */}
+            <button
+              onClick={() => setActive("About")}
+              className={`px-8 py-3 text-base font-semibold transition ${
+                active === "About"
+                  ? "bg-[#E25A45] text-white"
+                  : "text-white hover:bg-white/10"
+              }`}
+            >
+              About
+            </button>
+
+            {/* CONTACT */}
+            <button
+              onClick={() => setActive("Contact")}
+              className={`px-8 py-3 text-base font-semibold transition ${
+                active === "Contact"
+                  ? "bg-[#E25A45] text-white"
+                  : "text-white hover:bg-white/10"
+              }`}
+            >
+              Contact
+            </button>
+
+          </div>
+
+          {/* AVATAR (UNCHANGED) */}
+          <div
             onClick={onAdminClick}
+            className="w-10 h-10 rounded-full bg-[#E25A45] flex items-center justify-center cursor-pointer hover:scale-110 transition-transform shadow-md"
           >
             <img
               src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png"
-              className="w-12 h-12 rounded-full bg-white p-1 hover:scale-110 transition-transform" 
+              className="w-6 h-6"
               alt="Admin"
             />
           </div>
 
-        </div> 
-      </div> 
+        </div>
+      </div>
+
     </header>
   );
 }
