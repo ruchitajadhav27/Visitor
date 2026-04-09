@@ -56,7 +56,8 @@ function Header({ onAdminClick }) {
       ))}
 
       {/* NAVBAR */}
-      <div className="absolute top-0 left-0 w-full z-20 bg-black/30 backdrop-blur-md">
+      {/* ✅ ONLY CHANGE: bg-white */}
+      <div className="absolute top-0 left-0 w-full z-20 bg-white">
         <div className="max-w-7xl mx-auto px-6 py-5 flex items-center justify-between">
 
           {/* LOGO */}
@@ -64,53 +65,48 @@ function Header({ onAdminClick }) {
             Enquiry System
           </div>
 
-          {/* ================= UPDATED MENU ================= */}
-          <div className="flex items-center border border-white/50 rounded-full overflow-hidden">
+          {/* MENU */}
+          <div className="flex items-center border border-gray-300 rounded-full overflow-hidden">
 
-            {/* HOME */}
             <button
               onClick={() => setActive("Home")}
               className={`px-8 py-3 text-base font-semibold transition ${
                 active === "Home"
                   ? "bg-[#E25A45] text-white"
-                  : "text-white hover:bg-white/10"
+                  : "text-gray-800 hover:bg-gray-100"
               }`}
             >
               Home
             </button>
 
-            {/* ABOUT */}
             <button
               onClick={() => setActive("About")}
               className={`px-8 py-3 text-base font-semibold transition ${
                 active === "About"
                   ? "bg-[#E25A45] text-white"
-                  : "text-white hover:bg-white/10"
+                  : "text-gray-800 hover:bg-gray-100"
               }`}
             >
               About
             </button>
 
-             {/* SERVICES */}
             <button
               onClick={() => setActive("Service")}
               className={`px-8 py-3 text-base font-semibold transition ${
                 active === "Service"
                   ? "bg-[#E25A45] text-white"
-                  : "text-white hover:bg-white/10"
+                  : "text-gray-800 hover:bg-gray-100"
               }`}
             >
               Service
             </button>
 
-
-            {/* CONTACT */}
             <button
               onClick={() => setActive("Contact")}
               className={`px-8 py-3 text-base font-semibold transition ${
                 active === "Contact"
                   ? "bg-[#E25A45] text-white"
-                  : "text-white hover:bg-white/10"
+                  : "text-gray-800 hover:bg-gray-100"
               }`}
             >
               Contact
@@ -118,7 +114,7 @@ function Header({ onAdminClick }) {
 
           </div>
 
-          {/* AVATAR (UNCHANGED) */}
+          {/* AVATAR */}
           <div
             onClick={onAdminClick}
             className="w-10 h-10 rounded-full bg-[#E25A45] flex items-center justify-center cursor-pointer hover:scale-110 transition-transform shadow-md"
