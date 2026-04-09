@@ -1,188 +1,205 @@
-import React, { useEffect, useState } from "react";
-import { ShieldCheck, Users, CheckCircle, ArrowUp } from "lucide-react";
+import React, { useState } from "react";
+import { MessageSquare, Users, Mail, ArrowRight } from "lucide-react";
 
-/* ================= BACK TO TOP BUTTON ================= */
-const ScrollToTop = () => {
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const toggle = () => {
-      setVisible(window.scrollY > 200);
-    };
-
-    window.addEventListener("scroll", toggle);
-    return () => window.removeEventListener("scroll", toggle);
-  }, []);
-
-  const scrollTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
+/* ================= ENQUIRY ABOUT SECTION ================= */
+const EnquiryInfoSection = () => {
   return (
-    visible && (
-      <button
-        onClick={scrollTop}
-        className="fixed bottom-6 right-6 bg-[#E25A45] text-white p-4 rounded-full shadow-2xl hover:scale-110 transition z-50"
-      >
-        <ArrowUp />
-      </button>
-    )
-  );
-};
-
-/* ================= ABOUT SECTION (ALIGNMENT FIXED) ================= */
-const AboutSection = () => {
-  const features = [
-    {
-      icon: <ShieldCheck className="text-orange-600 w-8 h-8" />,
-      title: "Secure & Confidential",
-      desc: "Enterprise-grade encryption and strict confidentiality protocols protect your sensitive information.",
-    },
-    {
-      icon: <Users className="text-orange-600 w-8 h-8" />,
-      title: "Verified Professionals",
-      desc: "Our team undergoes rigorous background checks and continuous training.",
-    },
-    {
-      icon: <CheckCircle className="text-orange-600 w-8 h-8" />,
-      title: "Multi-Level Approval",
-      desc: "Every process is audited through multi-tier verification system.",
-    },
-  ];
-
-  return (
-    <div className="w-full bg-[#0B1220] text-white flex justify-center py-20 px-6 md:px-0 font-sans">
-      {/* Container max-width and margin auto matches the slider perfectly */}
-      <div className="max-w-[90%] w-full grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-
-        {/* LEFT CONTENT */}
-        <div className="space-y-8 animate-fade-in">
-          <div>
-            <h4 className="text-orange-500 text-3xl italic mb-2 animate-pulse">
-              About
-            </h4>
-
-            <h2 className="text-5xl md:text-7xl font-bold leading-tight">
-              Universal <span className="text-orange-500">Service</span>
-            </h2>
+    <section className="w-full bg-white py-20 px-6 md:px-24">
+      <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-16 items-center">
+        
+        {/* LEFT SIDE */}
+        <div className="relative flex justify-center items-center">
+          
+          {/* Dot Grid */}
+          <div className="absolute top-0 left-0 grid grid-cols-6 gap-3 opacity-30">
+            {[...Array(30)].map((_, i) => (
+              <div key={i} className="w-1.5 h-1.5 bg-blue-600 rounded-full"></div>
+            ))}
           </div>
 
-          <div className="text-gray-400 text-lg space-y-6">
-            <p>Founded in 2015, our system delivers smart management solutions.</p>
-            <p>We focus on automation, accuracy, and modern digital experience.</p>
-          </div>
+          {/* Main Visual */}
+          <div className="relative z-10 w-full max-w-md">
+            
+            <div className="flex justify-center mb-[-40px]">
+              
+            </div>
 
-          <div className="flex gap-6 pt-4">
-            <button className="relative px-8 py-4 bg-orange-600 rounded-lg font-bold overflow-hidden group">
-              <span className="absolute inset-0 bg-white w-0 group-hover:w-full transition-all duration-300"></span>
-              <span className="relative group-hover:text-orange-600 transition">
-                Contact Us
-              </span>
-            </button>
+            {/* Bubble 1 */}
+            <div className="absolute top-10 -right-4 bg-white border border-gray-100 rounded-2xl p-4 shadow-2xl flex items-center gap-4 animate-bounce duration-[3000ms]">
+               <div className="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center text-white">
+                  <MessageSquare size={20} />
+               </div>
+               <div>
+                  <p className="text-[10px] text-gray-400 font-bold uppercase">New Enquiry</p>
+                  <p className="text-sm font-bold text-gray-800">General Inquiry #240</p>
+               </div>
+            </div>
 
-            <button className="relative px-8 py-4 border border-white rounded-lg font-bold overflow-hidden group">
-              <span className="absolute inset-0 bg-orange-600 w-0 group-hover:w-full transition-all duration-300"></span>
-              <span className="relative group-hover:text-white transition">
-                View Services
-              </span>
-            </button>
+            {/* Bubble 2 */}
+            <div className="absolute bottom-10 -left-8 bg-white border border-gray-100 rounded-2xl p-4 shadow-2xl flex items-center gap-4 animate-pulse">
+               <div className="w-10 h-10 bg-orange-500 rounded-lg flex items-center justify-center text-white">
+                  <Users size={20} />
+               </div>
+               <div>
+                  <p className="text-[10px] text-gray-400 font-bold uppercase">Support</p>
+                  <p className="text-sm font-bold text-gray-800">Visitor Verified</p>
+               </div>
+            </div>
+
+            {/* Background Icon */}
+            <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 opacity-10 pointer-events-none">
+                <Mail size={300} className="text-blue-900" />
+            </div>
           </div>
         </div>
 
-        {/* RIGHT CARDS */}
-        <div className="space-y-6">
-          {features.map((item, i) => (
-            <div
-              key={i}
-              className="group flex gap-6 p-6 bg-gradient-to-r from-orange-700 to-orange-900 rounded-3xl shadow-2xl hover:scale-[1.03] transition duration-500"
-            >
-              <div className="w-14 h-14 bg-white rounded-xl flex items-center justify-center group-hover:rotate-12 transition">
-                {item.icon}
+        {/* RIGHT SIDE */}
+        <div className="space-y-6 text-gray-800">
+          <p className="text-xl font-medium text-blue-600 uppercase">Enquiry Management</p>
+
+          <h2 className="text-5xl font-bold text-gray-900">
+            How We Handle Your <span className="text-blue-600">Requirements</span>
+          </h2>
+
+          <div className="space-y-5 text-lg text-gray-600">
+            <p>
+              Our enquiry management system ensures every visitor is tracked 
+              and every query is answered in real-time.
+            </p>
+
+            <p>
+              We streamline communication and improve your professional image 
+              with fast, data-driven responses.
+            </p>
+
+            <div className="grid grid-cols-2 gap-4 pt-4">
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 bg-blue-600 rounded-full"></div>
+                <span className="text-sm font-bold text-gray-900">24/7 Tracking</span>
               </div>
 
-              <div>
-                <h3 className="text-xl font-bold group-hover:text-white">
-                  {item.title}
-                </h3>
-                <p className="text-orange-100 text-sm">{item.desc}</p>
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 bg-blue-600 rounded-full"></div>
+                <span className="text-sm font-bold text-gray-900">Verified Responses</span>
               </div>
             </div>
-          ))}
+
+            <p className="font-semibold italic text-blue-800">
+              Transforming enquiries into loyal customers.
+            </p>
+          </div>
         </div>
 
       </div>
-    </div>
+    </section>
   );
 };
 
-/* ================= ABOUT SLIDES ================= */
-const aboutSlides = [
-  {
-    image: "https://images.unsplash.com/photo-1521791136064-7986c2920216",
-    title: "Who We Are",
-    desc: "We are a modern technology-driven company focused on Visitor & Enquiry Management Systems.",
-  },
-  {
-    image: "https://images.unsplash.com/photo-1552664730-d307ca884978",
-    title: "Our Mission",
-    desc: "We aim to simplify business operations through automation and smart solutions.",
-  },
-  {
-    image: "https://images.unsplash.com/photo-1497366216548-37526070297c",
-    title: "Why Choose Us",
-    desc: "Secure, fast, and scalable system built for modern businesses.",
-  },
-];
-
-/* ================= HOME PAGE ================= */
+/* ================= MAIN PAGE ================= */
 function Home() {
-  const [current, setCurrent] = useState(0);
+  const [form, setForm] = useState({
+    firstName: "",
+    lastName: "",
+    mobile: "",
+    email: "",
+    message: "",
+  });
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrent((prev) => (prev + 1) % aboutSlides.length);
-    }, 4000);
+  const handleChange = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+  };
 
-    return () => clearInterval(interval);
-  }, []);
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    console.log(form);
+    alert("Enquiry Sent Successfully!");
+  };
 
   return (
-    <div className="bg-[#0f172a] text-white min-h-screen">
+    <div className="min-h-screen w-full bg-white">
 
-      {/* ABOUT SLIDER */}
-      <section className="relative w-full h-[600px] overflow-hidden bg-[#121824] flex justify-center items-center">
-        {aboutSlides.map((slide, index) => (
-          <div
-            key={index}
-            className={`absolute inset-0 flex items-center justify-center transition-all duration-1000 ${
-              index === current
-                ? "opacity-100 translate-x-0 z-10"
-                : "opacity-0 translate-x-full z-0"
-            }`}
-          >
-            {/* max-width [90%] ensures alignment with section below */}
-            <div className="max-w-[90%] w-full grid md:grid-cols-2 gap-16 items-center px-6 md:px-0">
-              <div>
-                <h2 className="text-5xl font-bold">{slide.title}</h2>
-                <p className="text-gray-400 text-xl mt-4">{slide.desc}</p>
-              </div>
+      {/* ABOUT SECTION */}
+      <EnquiryInfoSection />
 
-              <img
-                src={slide.image}
-                className="rounded-2xl shadow-2xl h-[400px] object-cover w-full hover:scale-105 transition duration-500"
-                alt="About Slide"
+      {/* CONTACT FORM */}
+      <div className="flex items-center justify-center relative px-4 pb-20">
+
+        {/* SKY BLUE SHAPE */}
+        <div className="absolute right-0 top-0 w-[550px] h-[550px] bg-[#cfe3ff] rounded-bl-[250px] z-0"></div>
+
+        <div className="w-full max-w-7xl z-10">
+
+          {/* TITLE */}
+          <h2 className="text-center text-3xl font-semibold mb-10">
+            Send us a message
+          </h2>
+
+          {/* FORM */}
+          <div className="space-y-8">
+
+            <div className="grid md:grid-cols-2 gap-8">
+              <input
+                type="text"
+                name="firstName"
+                placeholder="First Name"
+                value={form.firstName}
+                onChange={handleChange}
+                className="border-2 border-gray-400 px-5 py-4 rounded-xl text-lg outline-none focus:border-blue-400"
+              />
+
+              <input
+                type="text"
+                name="lastName"
+                placeholder="Last Name"
+                value={form.lastName}
+                onChange={handleChange}
+                className="border-2 border-gray-400 px-5 py-4 rounded-xl text-lg outline-none focus:border-blue-400"
               />
             </div>
+
+            <div className="grid md:grid-cols-2 gap-8">
+              <input
+                type="text"
+                name="mobile"
+                placeholder="Mobile Number"
+                value={form.mobile}
+                onChange={handleChange}
+                className="border-2 border-gray-400 px-5 py-4 rounded-xl text-lg outline-none focus:border-blue-400"
+              />
+
+              <input
+                type="email"
+                name="email"
+                placeholder="Email"
+                value={form.email}
+                onChange={handleChange}
+                className="border-2 border-gray-400 px-5 py-4 rounded-xl text-lg outline-none focus:border-blue-400"
+              />
+            </div>
+
+            <textarea
+              name="message"
+              placeholder="Message"
+              rows="6"
+              value={form.message}
+              onChange={handleChange}
+              className="w-full border-2 border-gray-400 px-5 py-4 rounded-xl text-lg outline-none focus:border-blue-400"
+            ></textarea>
+
+            <div className="flex justify-center pt-6">
+              <button
+                onClick={handleSubmit}
+                className="bg-orange-500 text-white px-14 py-4 rounded-xl hover:bg-orange-600 transition text-xl shadow-md flex items-center gap-3"
+              >
+                Send
+                <ArrowRight />
+              </button>
+            </div>
+
           </div>
-        ))}
-      </section>
 
-      {/* ABOUT SECTION (Now Aligned with Slider) */}
-      <AboutSection />
-
-      {/* BACK TO TOP BUTTON */}
-      <ScrollToTop />
-
+        </div>
+      </div>
     </div>
   );
 }

@@ -91,6 +91,19 @@ function Header({ onAdminClick }) {
               About
             </button>
 
+             {/* SERVICES */}
+            <button
+              onClick={() => setActive("Service")}
+              className={`px-8 py-3 text-base font-semibold transition ${
+                active === "Service"
+                  ? "bg-[#E25A45] text-white"
+                  : "text-white hover:bg-white/10"
+              }`}
+            >
+              Service
+            </button>
+
+
             {/* CONTACT */}
             <button
               onClick={() => setActive("Contact")}

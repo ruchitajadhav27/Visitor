@@ -1,75 +1,77 @@
 import React from "react";
+import { FaPhoneAlt, FaEnvelope, FaLocationArrow } from "react-icons/fa";
 
 function Footer() {
   return (
-    <footer className="bg-[#0f1420] text-white border-t border-white/10">
+    <footer className="bg-gray-100 text-gray-700">
 
-      <div className="max-w-7xl mx-auto px-6 py-16 grid md:grid-cols-3 gap-12">
+      <div className="max-w-7xl mx-auto px-6 py-12 grid md:grid-cols-3 gap-10">
 
-        {/* ================= LOGO + ABOUT ================= */}
+        {/* ================= LINKS ================= */}
         <div>
-          <h2 className="text-4xl font-bold text-[#E25A45]">
-            Visitor Enquiry
-          </h2>
+          <h3 className="text-xl font-semibold mb-4">Quick Links</h3>
 
-          <p className="mt-5 text-gray-400 text-xl leading-relaxed">
-            A smart visitor enquiry management system designed to
-            efficiently track, manage, and organize visitor data in real time
-            with enhanced security, automation, and operational simplicity for modern businesses.
-          </p>
+          <ul className="space-y-2 text-sm">
+            <li className="hover:text-black cursor-pointer">Home</li>
+            <li className="hover:text-black cursor-pointer">Appointment</li>
+            <li className="hover:text-black cursor-pointer">Service</li>
+            <li className="hover:text-black cursor-pointer">About Us</li>
+            <li className="hover:text-black cursor-pointer">Contact Us</li>
+          </ul>
         </div>
 
-        {/* ================= QUICK LINKS ================= */}
+        {/* ================= WORKING HOURS ================= */}
         <div>
-          <h3 className="text-3xl font-semibold mb-6">
-            Quick Links
-          </h3>
+          <h3 className="text-xl font-semibold mb-4">Working Hours</h3>
 
-          <ul className="space-y-4 text-gray-400 text-xl">
-            <li>
-              <a href="#" className="hover:text-[#E25A45] transition">
-                Home
-              </a>
-            </li>
-
-            <li>
-              <a href="#" className="hover:text-[#E25A45] transition">
-                About
-              </a>
-            </li>
-
-            <li>
-              <a href="#" className="hover:text-[#E25A45] transition">
-                Contact Us
-              </a>
-            </li>
-          </ul>
+          <div className="space-y-2 text-sm">
+            <p className="flex justify-between">
+              <span>Monday:</span>
+              <span>9:00 - 18:00</span>
+            </p>
+            <p className="flex justify-between">
+              <span>Tuesday:</span>
+              <span>9:00 - 18:00</span>
+            </p>
+            <p className="flex justify-between">
+              <span>Wednesday:</span>
+              <span>9:00 - 18:00</span>
+            </p>
+            <p className="flex justify-between">
+              <span>Thursday:</span>
+              <span>9:00 - 18:00</span>
+            </p>
+            <p className="flex justify-between">
+              <span>Friday:</span>
+              <span>9:00 - 18:00</span>
+            </p>
+          </div>
         </div>
 
         {/* ================= CONTACT ================= */}
         <div>
-          <h3 className="text-3xl font-semibold mb-6">
-            Contact
-          </h3>
+          <h3 className="text-xl font-semibold mb-4">Contact</h3>
 
-          <p className="text-gray-400 text-xl mb-3">
-            📍 Pune, India
-          </p>
+          <div className="space-y-3 text-sm">
+            <p className="flex items-center gap-2">
+              <FaPhoneAlt /> 000-000-000
+            </p>
 
-          <p className="text-gray-400 text-xl mb-3">
-            📧 support@visitor.com
-          </p>
+            <p className="flex items-center gap-2">
+              <FaEnvelope /> info@email.com
+            </p>
 
-          <p className="text-gray-400 text-xl">
-            📞 +91 9876543210
-          </p>
+            <p className="flex items-center gap-2">
+              <FaLocationArrow /> Kalutara South
+            </p>
+          </div>
         </div>
 
       </div>
 
-      {/* ================= BOTTOM BAR ================= */}
-      <div className="text-center py-6 text-gray-500 text-lg border-t border-white/10">
-        © {new Date().getFullYear()} Visitor Enquiry Project | All Rights Reserved
+      {/* ================= BOTTOM ================= */}
+      <div className="text-center py-4 border-t text-sm text-gray-500">
+        © {new Date().getFullYear()} All Rights Reserved
       </div>
 
     </footer>
