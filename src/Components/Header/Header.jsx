@@ -18,7 +18,7 @@ const slides = [
   },
 ];
 
-function Header({ onAdminClick }) {
+function Header({ onAdminClick , onUserClick}) {
   const [current, setCurrent] = useState(0);
 
   useEffect(() => {
@@ -44,8 +44,12 @@ function Header({ onAdminClick }) {
           <div className="absolute bottom-24 left-10 text-white max-w-2xl">
             <h2 className="text-6xl font-bold">{slide.title}</h2>
             <p className="text-2xl mt-5 text-gray-300">{slide.subtitle}</p>
-            <button className="mt-8 bg-[#E25A45] px-10 py-4 rounded-full text-xl font-bold">
-              Enquiry Now
+            {/* Attached onUserClick here */}
+            <button 
+              onClick={onUserClick}
+              className="mt-8 bg-[#E25A45] px-10 py-4 rounded-full text-xl font-bold hover:bg-[#d14d3a] transition-colors"
+            >
+              Enquiry Now / User Login
             </button>
           </div>
         </div>
@@ -65,17 +69,20 @@ function Header({ onAdminClick }) {
             <a href="#" className="px-8 py-3 text-white font-semibold text-lg hover:bg-[#d14d3a] transition">Contact</a>
           </div>
 
-          {/* RIGHT SIDE - Admin Logo */}
-          <div 
-            className="flex items-center space-x-3 cursor-pointer"
-            onClick={onAdminClick}
-          >
-            <img
-              src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png"
-              className="w-12 h-12 rounded-full bg-white p-1 hover:scale-110 transition-transform" 
-              alt="Admin"
-            />
-          </div>
+        {/* RIGHT SIDE - Admin Logo */}
+<div 
+  className="flex items-center space-x-3 cursor-pointer z-30" // added z-index to ensure it's clickable
+  onClick={(e) => {
+    e.preventDefault();
+    onAdminClick();
+  }}
+>
+  <img
+    src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png"
+    className="w-12 h-12 rounded-full bg-white p-1 hover:scale-110 transition-transform" 
+    alt="Admin"
+  />
+</div>
 
         </div> 
       </div> 

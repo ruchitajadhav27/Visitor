@@ -1,0 +1,31 @@
+import React, { useState } from "react";
+import Layout from "./Layout";
+import DashboardHome from "./DashboardHome";
+import ScheduleMeeting from "./ScheduleMeeting";
+import VisitorManagement from "./VisitorManagement";
+import ManageSlots from "./ManageSlots";
+
+const AdminDashboard = ({ onLogout }) => { 
+  const [activeTab, setActiveTab] = useState("dashboard");
+
+  const renderTabContent = () => {
+    switch (activeTab) {
+      case "dashboard": return <DashboardHome />;
+      case "slots": return <ManageSlots />;
+      case "schedule": return <ScheduleMeeting />;
+      case "management": return <VisitorManagement />;
+      default: return <DashboardHome />;
+    }
+  };
+
+  return (
+    <Layout activeTab={activeTab} setActiveTab={setActiveTab} onLogout={onLogout}>
+      <div className="animate-in fade-in duration-500">
+        {renderTabContent()}
+      </div>
+    </Layout>
+  );
+};
+
+// ADD THIS LINE AT THE BOTTOM
+export default AdminDashboard;
