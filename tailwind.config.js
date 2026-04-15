@@ -7,18 +7,23 @@ export default {
   theme: {
     extend: {
       colors: {
-        darkBg: '#121826', // Add this for future dark screens
+        darkBg: '#121826',
       },
-      // 1. DEFINE KEYFRAMES: Small lift-up and fade-in
-      keyframes: {
-        'brand-reveal': {
-          '0%': { opacity: 0, transform: 'translateY(15px)' },
-          '100%': { opacity: 1, transform: 'translateY(0)' },
-        },
-      },
-      // 2. DEFINE ANIMATION TIMING: 1.5s duration smooth ease
+      // Sarv animations ithe define kara
       animation: {
         'splash-reveal': 'brand-reveal 1.5s ease-out forwards',
+        'scroll': 'scroll 30s linear infinite',
+      },
+      // Sarv keyframes ithe define kara
+      keyframes: {
+        'brand-reveal': {
+          '0%': { opacity: '0', transform: 'translateY(15px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        'scroll': {
+          '0%': { transform: 'translateX(0)' },
+          '100%': { transform: 'translateX(-50%)' },
+        },
       },
     },
   },
