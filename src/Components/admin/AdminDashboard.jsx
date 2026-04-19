@@ -4,6 +4,7 @@ import DashboardHome from "./DashboardHome";
 import ScheduleMeeting from "./ScheduleMeeting";
 import VisitorManagement from "./VisitorManagement";
 import ManageSlots from "./ManageSlots";
+import VisitorHistory from "./VisitorHistory";
 
 const AdminDashboard = ({ onLogout }) => { 
   const [activeTab, setActiveTab] = useState("dashboard");
@@ -14,6 +15,7 @@ const AdminDashboard = ({ onLogout }) => {
       case "slots": return <ManageSlots />;
       case "schedule": return <ScheduleMeeting />;
       case "management": return <VisitorManagement />;
+      case "history" :return <VisitorHistory />
       default: return <DashboardHome />;
     }
   };

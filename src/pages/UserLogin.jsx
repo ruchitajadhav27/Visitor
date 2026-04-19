@@ -1,9 +1,9 @@
 import React, { useState } from "react";
-import { FaPhoneAlt, FaLock, FaChevronLeft, FaCheckCircle, FaArrowRight } from "react-icons/fa";
-import inquiryImg from "../assets/inqurie.png"; // Adjust path if necessary
+import { FaEnvelope, FaLock, FaChevronLeft, FaCheckCircle, FaArrowRight } from "react-icons/fa";
+import inquiryImg from "../assets/inqurie.png"; // Path preserved
 
 const UserLogin = ({ onBack , onLoginSuccess}) => {
-  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState(""); // Changed from phone
   const [otp, setOtp] = useState("");
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -12,12 +12,11 @@ const UserLogin = ({ onBack , onLoginSuccess}) => {
   const handleRequestOtp = async (e) => {
     e.preventDefault();
     setLoading(true);
-    const formattedPhone = phone.startsWith("+") ? phone : `+91${phone}`;
     try {
       const res = await fetch("http://localhost:8080/api/user/send-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phoneNumber: formattedPhone }),
+        body: JSON.stringify({ email: email }), // Keys updated for backend
       });
       if (res.ok) setStep(2);
     } catch (err) {
@@ -27,40 +26,42 @@ const UserLogin = ({ onBack , onLoginSuccess}) => {
     }
   };
 
- const handleLogin = async (e) => {
-  e.preventDefault();
-  const formattedPhone = phone.startsWith("+") ? phone : `+91${phone}`;
-  
-  try {
-    const res = await fetch("http://localhost:8080/api/user/verify-otp", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phoneNumber: formattedPhone, otp }),
-    });
-    
-    const data = await res.json();
-    
-    if (data.success) {
-      setShowSuccess(true);
-      // Wait 2 seconds so the user can see the "Success" animation
-      // Then call onLoginSuccess to redirect to the Dashboard
-      setTimeout(() => onLoginSuccess(), 2000); 
-    } else {
-      // It's good practice to handle wrong OTPs here
-      alert("Invalid OTP, please try again.");
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await fetch("http://localhost:8080/api/user/verify-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email, otp }),
+      });
+      
+      const data = await res.json();
+      
+      // Check for data.success OR whatever your backend returns on success
+      if (data.success || res.ok) { 
+        
+        // --- CRITICAL CHANGE START ---
+        // This saves the email so "My Meetings" can find it later
+        localStorage.setItem("userEmail", email); 
+        // --- CRITICAL CHANGE END ---
+
+        setShowSuccess(true);
+        setTimeout(() => onLoginSuccess(), 2000); 
+      } else {
+        alert("Invalid OTP, please try again.");
+      }
+    } catch (err) {
+      console.error("Login error:", err);
     }
-  } catch (err) {
-    console.error("Login error:", err);
-  }
-};
+  };
 
   return (
     <div className="min-h-screen bg-[#020617] flex items-center justify-center p-6 font-Montserrat relative overflow-hidden">
-      {/* Background Aesthetic Blurs */}
+      {/* Background Aesthetic Blurs - Kept exactly the same */}
       <div className="absolute top-[-10%] right-[-10%] w-[500px] h-[500px] bg-blue-600/10 blur-[120px] rounded-full"></div>
       <div className="absolute bottom-[-10%] left-[-10%] w-[500px] h-[500px] bg-[#E25A45]/10 blur-[120px] rounded-full"></div>
 
-      {/* Success Modal */}
+      {/* Success Modal - Kept exactly the same */}
       {showSuccess && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md animate-fadeIn">
           <div className="bg-white/5 border border-emerald-500/30 p-12 rounded-[40px] text-center shadow-2xl">
@@ -76,7 +77,7 @@ const UserLogin = ({ onBack , onLoginSuccess}) => {
       {/* MAIN CARD CONTAINER */}
       <div className="w-full max-w-6xl h-[700px] flex bg-white/[0.03] backdrop-blur-2xl rounded-[50px] border border-white/10 shadow-[0_40px_100px_rgba(0,0,0,0.4)] overflow-hidden relative z-10">
         
-        {/* LEFT SIDE: Branding & Your Image */}
+        {/* LEFT SIDE: Branding & Your Image - Kept exactly the same */}
         <div className="hidden lg:flex w-[45%] bg-gradient-to-br from-white/[0.05] to-transparent p-16 flex-col justify-between border-r border-white/5 relative">
           <div className="relative z-10">
             <div className="flex items-center space-x-3 mb-10">
@@ -93,7 +94,6 @@ const UserLogin = ({ onBack , onLoginSuccess}) => {
             </p>
           </div>
 
-          {/* YOUR IMAGE: inquiry.png */}
           <div className="relative flex justify-center items-end h-full">
             <div className="absolute inset-0 bg-blue-500/10 blur-3xl rounded-full opacity-30 transform scale-75"></div>
             <img 
@@ -116,28 +116,28 @@ const UserLogin = ({ onBack , onLoginSuccess}) => {
           <div className="max-w-md mx-auto w-full">
             <div className="mb-12">
               <h2 className="text-4xl font-bold text-white mb-3">
-                {step === 1 ? "Secure Login" : "Check Phone"}
+                {step === 1 ? "Secure Login" : "Check Email"}
               </h2>
               <p className="text-slate-400 text-lg">
-                {step === 1 ? "Enter your credentials to access the portal." : `We've sent a 6-digit code to ${phone}`}
+                {step === 1 ? "Enter your email to access the portal." : `We've sent a 6-digit code to ${email}`}
               </p>
             </div>
 
             <form onSubmit={step === 1 ? handleRequestOtp : handleLogin} className="space-y-6">
               <div className="space-y-2">
                 <label className="text-[10px] font-black text-slate-500 uppercase tracking-[3px] ml-1">
-                  {step === 1 ? "Authenticated Phone" : "Verification Code"}
+                  {step === 1 ? "Authenticated Email" : "Verification Code"}
                 </label>
                 <div className="relative group">
                   <div className="absolute -inset-1 bg-gradient-to-r from-[#E25A45] to-orange-600 rounded-[24px] blur opacity-0 group-focus-within:opacity-20 transition duration-500"></div>
                   <div className="relative bg-slate-950/50 border border-white/10 rounded-[24px] flex items-center px-6 py-5">
                     {step === 1 ? (
                       <>
-                        <FaPhoneAlt className="text-slate-500 mr-5 group-focus-within:text-[#E25A45] transition-colors" />
+                        <FaEnvelope className="text-slate-500 mr-5 group-focus-within:text-[#E25A45] transition-colors" />
                         <input 
-                          type="tel" required value={phone} onChange={(e)=>setPhone(e.target.value)}
+                          type="email" required value={email} onChange={(e)=>setEmail(e.target.value)}
                           className="bg-transparent w-full text-white outline-none text-xl" 
-                          placeholder="+91 00000 00000" 
+                          placeholder="yourname@example.com" 
                         />
                       </>
                     ) : (
@@ -174,7 +174,7 @@ const UserLogin = ({ onBack , onLoginSuccess}) => {
                 onClick={() => setStep(1)} 
                 className="w-full mt-8 text-slate-500 hover:text-white transition-colors text-xs font-black uppercase tracking-[3px]"
               >
-                Entered wrong number? <span className="text-[#E25A45]">Change</span>
+                Entered wrong email? <span className="text-[#E25A45]">Change</span>
               </button>
             )}
           </div>

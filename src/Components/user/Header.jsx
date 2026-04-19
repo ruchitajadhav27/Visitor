@@ -7,7 +7,7 @@ const Header = () => {
     <header className="fixed top-0 right-0 left-0 md:left-64 h-20 bg-white border-b border-slate-100 z-40 flex items-center justify-between px-8 shadow-sm" style={{ fontFamily: "'Montserrat', sans-serif" }}>
       <div className="flex items-center">
         <h1 className="text-[#0F172A] font-bold text-lg md:text-2xl tracking-tight">
-          Visitor <span className="text-[#E25A45]">Integrated</span> Management
+          Visitor <span className="text-[#E25A45]">Integrated</span> Management System
         </h1>
       </div>
 

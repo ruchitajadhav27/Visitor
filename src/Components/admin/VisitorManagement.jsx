@@ -1,37 +1,92 @@
-import React, { useState } from "react";
-import { FaSearch, FaChevronLeft, FaChevronRight, FaEdit, FaTrashAlt, FaEye } from "react-icons/fa";
+import React, { useState, useEffect } from "react";
+import axios from "axios";
+import { 
+  FaSearch, FaChevronLeft, FaChevronRight, FaEdit, 
+  FaTrashAlt, FaEye, FaTimes, FaUserCircle ,FaCheckCircle
+} from "react-icons/fa";
 
 const VisitorManagement = () => {
+  const [visitors, setVisitors] = useState([]);
   const [activeFilter, setActiveFilter] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedVisitor, setSelectedVisitor] = useState(null); 
+  const [showModal, setShowModal] = useState(false);
+  // Add these with your other state variables
+const [showEditModal, setShowEditModal] = useState(false);
+const [editData, setEditData] = useState({ id: "", status: "" });
+
+// Add this list of statuses allowed for editing
+const editableStatuses = ["Pending", "Approved", "On-Hold", "Declined", "Blacklisted"];
 
   const statuses = ["All", "Pending", "Approved", "On-Hold", "Declined", "Blacklisted"];
 
-  // Updated Sample Data with Date and Time fields
-  const [visitors] = useState([
-    { id: "VIS-001", name: "John Doe", email: "john@example.com", purpose: "Interview", status: "Approved", date: "09 Apr 2026", day: "Thu", timeIn: "10:00 AM", timeOut: "11:30 AM" },
-    { id: "VIS-002", name: "Jane Smith", email: "jane@example.com", purpose: "Business", status: "Pending", date: "09 Apr 2026", day: "Thu", timeIn: "01:15 PM", timeOut: "02:45 PM" },
-    { id: "VIS-003", name: "Mike Ross", email: "mike@example.com", purpose: "Delivery", status: "Declined", date: "08 Apr 2026", day: "Wed", timeIn: "09:00 AM", timeOut: "09:15 AM" },
-    { id: "VIS-004", name: "Harvey Specter", email: "harvey@law.com", purpose: "Client Meet", status: "On-Hold", date: "08 Apr 2026", day: "Wed", timeIn: "03:30 PM", timeOut: "05:00 PM" },
-    { id: "VIS-005", name: "Louis Litt", email: "louis@litt.com", purpose: "Vendor", status: "Blacklisted", date: "07 Apr 2026", day: "Tue", timeIn: "11:45 AM", timeOut: "12:30 PM" },
-  ]);
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const response = await axios.get("http://localhost:8080/api/appointments/booked");
+        setVisitors(response.data);
+      } catch (error) {
+        console.error("Error fetching data:", error);
+      }
+    };
+    fetchData();
+  }, []);
 
-  const filteredVisitors = visitors.filter((v) => {
+  const formatVisitorId = (index) => {
+    return `VIS-${(index + 1).toString().padStart(3, '0')}`;
+  };
+
+  const filteredVisitors = visitors.filter((v, index) => {
     const matchesTab = activeFilter === "All" || v.status === activeFilter;
-    const matchesSearch = v.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          v.id.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesTab && matchesSearch;
+    const searchLower = searchQuery.toLowerCase();
+    const displayId = formatVisitorId(index).toLowerCase();
+    
+    return matchesTab && (
+      v.visitorName?.toLowerCase().includes(searchLower) || 
+      displayId.includes(searchLower) ||
+      v.timeIn?.toLowerCase().includes(searchLower)
+    );
   });
 
   const getStatusStyles = (status) => {
     switch (status) {
       case "Approved": return "bg-emerald-50 text-emerald-600 border-emerald-100";
       case "Pending": return "bg-amber-50 text-amber-600 border-amber-100";
-      case "On-Hold": return "bg-blue-50 text-blue-600 border-blue-100";
-      case "Declined": return "bg-orange-50 text-orange-600 border-orange-100";
-      case "Blacklisted": return "bg-red-50 text-red-600 border-red-100";
+      case "Declined": return "bg-red-50 text-red-600 border-red-100";
       default: return "bg-slate-50 text-slate-500 border-slate-100";
     }
+  };
+
+  const handleUpdateStatus = async () => {
+  try {
+    // 1. Call the Backend API
+    await axios.put(`http://localhost:8080/api/appointments/status/${editData.id}`, { 
+      status: editData.status 
+    });
+
+    // 2. Update the local table state dynamically (so Admin sees it immediately)
+    setVisitors(prevVisitors => 
+      prevVisitors.map(v => v.id === editData.id ? { ...v, status: editData.status } : v)
+    );
+
+    // 3. Close modal and notify
+    setShowEditModal(false);
+    alert(`Status updated to ${editData.status}`);
+    
+  } catch (error) {
+    console.error("Update failed:", error);
+    alert("Failed to update status in database.");
+  }
+};
+
+  const handleViewDetails = (visitor, index) => {
+    let photo = null;
+    if (visitor.visitorPhoto) {
+      const cleanBase64 = visitor.visitorPhoto.trim().replace(/^"|"$/g, '');
+      photo = cleanBase64.startsWith("data:image") ? cleanBase64 : `data:image/png;base64,${cleanBase64}`;
+    }
+    setSelectedVisitor({ ...visitor, displayId: formatVisitorId(index), visitorPhoto: photo });
+    setShowModal(true);
   };
 
   return (
@@ -40,13 +95,11 @@ const VisitorManagement = () => {
       {/* Header Section */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-[#0F172A] tracking-tight">
-             <span className="text-[#E25A45]">Visitor Records</span>
+          <h1 className="text-2xl font-bold text-[#0F172A]">
+            Visitor <span className="text-[#E25A45]">Records</span>
           </h1>
-          <p className="text-slate-500 text-sm font-medium">Manage and track visitor entries.</p>
         </div>
 
-        {/* Search Bar */}
         <div className="relative w-full max-w-sm">
           <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
@@ -54,21 +107,21 @@ const VisitorManagement = () => {
             placeholder="Search by ID or Name..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-sm outline-none focus:border-[#E25A45] transition-all font-medium"
+            className="w-full pl-10 pr-4 py-3 border rounded-xl text-sm outline-none focus:border-[#E25A45]"
           />
         </div>
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+      <div className="flex gap-2 overflow-x-auto">
         {statuses.map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveFilter(tab)}
-            className={`px-5 py-2.5 rounded-lg text-xs font-semibold tracking-wide transition-all whitespace-nowrap border ${
+            className={`px-5 py-2 rounded-lg text-xs font-semibold border transition-all ${
               activeFilter === tab 
-                ? "bg-[#E25A45] text-white border-[#E25A45] shadow-md shadow-[#E25A45]/20" 
-                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                ? "bg-[#E25A45] text-white border-[#E25A45]" 
+                : "bg-white text-slate-600 border-slate-200"
             }`}
           >
             {tab}
@@ -79,53 +132,61 @@ const VisitorManagement = () => {
       {/* Table Container */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead>
-              <tr className="border-b border-slate-100">
-                <th className="px-6 py-4 text-[10px] font-bold text-slate-700 uppercase tracking-wider">Visitor ID</th>
-                <th className="px-6 py-4 text-[10px] font-bold text-slate-700 uppercase tracking-wider">Visitor Info</th>
-                <th className="px-6 py-4 text-[10px] font-bold text-slate-700 uppercase tracking-wider text-center">Day/Date</th>
-                <th className="px-6 py-4 text-[10px] font-bold text-slate-700 uppercase tracking-wider text-center">Time In</th>
-                <th className="px-6 py-4 text-[10px] font-bold text-slate-700 uppercase tracking-wider text-center">Time Out</th>
-                <th className="px-6 py-4 text-[10px] font-bold text-slate-700 uppercase tracking-wider">Purpose</th>
-                <th className="px-6 py-4 text-[10px] font-bold text-slate-700 uppercase tracking-wider text-center">Status</th>
-                <th className="px-6 py-4 text-[10px] font-bold text-slate-700 uppercase tracking-wider text-center">Actions</th>
+          <table className="w-full text-left text-sm">
+            <thead className="bg-slate-50 border-b border-slate-100">
+              <tr>
+                <th className="px-6 py-4 font-bold text-slate-700">Visitor ID</th>
+                <th className="px-6 py-4 font-bold text-slate-700">Visitor Info</th>
+                <th className="px-6 py-4 font-bold text-slate-700">Host</th>
+                <th className="px-6 py-4 font-bold text-slate-700">Time In</th>
+                <th className="px-6 py-4 font-bold text-slate-700">Time Out</th>
+                <th className="px-6 py-4 font-bold text-slate-700 text-center">Status</th>
+                <th className="px-6 py-4 font-bold text-slate-700 text-center">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50">
-              {filteredVisitors.map((visitor) => (
+              {filteredVisitors.map((visitor, index) => (
                 <tr key={visitor.id} className="hover:bg-slate-50/50 transition-colors">
-                  <td className="px-6 py-4">
-                    <span className="text-[#E25A45] font-bold text-sm tracking-tight">{visitor.id}</span>
+                  <td className="px-6 py-4 font-bold text-[#E25A45]">
+                    {formatVisitorId(index)}
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex flex-col">
-                      <span className="font-semibold text-slate-800 text-sm">{visitor.name}</span>
-                      <span className="text-[11px] text-slate-400 font-medium">{visitor.email}</span>
+                      <span className="font-medium text-slate-800">{visitor.visitorName}</span>
+                      <span className="text-[11px] text-slate-400">{visitor.email}</span>
                     </div>
                   </td>
-                  <td className="px-6 py-4 text-center">
-                    <div className="flex flex-col">
-                      <span className="font-bold text-slate-700 text-xs">{visitor.date}</span>
-                      <span className="text-[10px] text-slate-400 font-semibold uppercase">{visitor.day}</span>
-                    </div>
+                  <td className="px-6 py-4 font-medium text-slate-700">
+                    {visitor.whomToMeet}
                   </td>
-                  <td className="px-6 py-4 text-center">
-                    <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md">{visitor.timeIn}</span>
+                  <td className="px-6 py-4 text-emerald-600 font-bold">
+                    {visitor.timeIn || "--:--"}
                   </td>
-                  <td className="px-6 py-4 text-center">
-                    <span className="text-xs font-bold text-slate-600 bg-slate-50 px-2 py-1 rounded-md">{visitor.timeOut}</span>
+                  <td className="px-6 py-4 text-amber-600 font-bold">
+                    {visitor.timeOut || "--:--"}
                   </td>
-                  <td className="px-6 py-4 text-slate-600 text-sm font-medium">{visitor.purpose}</td>
                   <td className="px-6 py-4 text-center">
                     <span className={`px-3 py-1 rounded-full text-[10px] font-bold border ${getStatusStyles(visitor.status)}`}>
                       {visitor.status}
                     </span>
                   </td>
                   <td className="px-6 py-4">
-                    <div className="flex items-center justify-center gap-1.5">
-                      <button className="p-2 text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-all"><FaEye size={14}/></button>
-                      <button className="p-2 text-slate-400 hover:text-amber-500 hover:bg-amber-50 rounded-lg transition-all"><FaEdit size={14}/></button>
+                    <div className="flex items-center justify-center gap-2">
+                      <button 
+                        onClick={() => handleViewDetails(visitor, index)}
+                        className="p-2 text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-all">
+                        <FaEye size={14}/>
+                      </button>
+                      {/* Replace your existing Edit button with this */}
+<button 
+  onClick={() => { 
+    setEditData({ id: visitor.id, status: visitor.status }); 
+    setShowEditModal(true); 
+  }}
+  className="p-2 text-slate-400 hover:text-amber-500 hover:bg-amber-50 rounded-lg transition-all"
+>
+  <FaEdit size={14}/>
+</button>
                       <button className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"><FaTrashAlt size={14}/></button>
                     </div>
                   </td>
@@ -134,18 +195,120 @@ const VisitorManagement = () => {
             </tbody>
           </table>
         </div>
+      </div>
 
-        {/* Footer */}
-        <div className="px-6 py-4 flex items-center justify-between border-t border-slate-100 bg-slate-50/30">
-          <span className="text-[11px] text-slate-500 font-semibold uppercase tracking-widest">
-            Results: <span className="text-[#0F172A]">{filteredVisitors.length}</span>
-          </span>
-          <div className="flex gap-2">
-            <button className="p-2 bg-white border border-slate-200 rounded-lg text-slate-400 hover:text-[#E25A45] hover:border-[#E25A45] transition-all"><FaChevronLeft size={10} /></button>
-            <button className="p-2 bg-white border border-slate-200 rounded-lg text-slate-400 hover:text-[#E25A45] hover:border-[#E25A45] transition-all"><FaChevronRight size={10} /></button>
+
+{/* --- STATUS EDIT MODAL (For Admin) --- */}
+      {showEditModal && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0F172A]/40 backdrop-blur-sm p-4">
+          <div className="bg-white w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden animate-in zoom-in duration-200">
+            {/* Header */}
+            <div className="bg-[#0F172A] p-6 text-white text-center">
+              <h3 className="text-lg font-bold">Update Status</h3>
+              <p className="text-[10px] text-slate-400 uppercase tracking-widest mt-1">Admin Control Panel</p>
+            </div>
+
+            <div className="p-6 space-y-3">
+              {editableStatuses.map((s) => (
+                <button
+                  key={s}
+                  onClick={() => setEditData({ ...editData, status: s })}
+                  className={`w-full py-3 px-4 rounded-xl text-xs font-bold transition-all border flex items-center justify-between ${
+                    editData.status === s 
+                      ? "bg-[#E25A45] text-white border-[#E25A45] shadow-md" 
+                      : "bg-slate-50 text-slate-600 border-slate-100 hover:border-slate-300"
+                  }`}
+                >
+                  {s}
+                  {editData.status === s && <FaCheckCircle size={14} />}
+                </button>
+              ))}
+
+              <div className="flex gap-3 pt-4">
+                <button 
+                  onClick={() => setShowEditModal(false)} 
+                  className="flex-1 py-3 bg-slate-100 text-slate-500 rounded-xl text-xs font-bold hover:bg-slate-200"
+                >
+                  Cancel
+                </button>
+                <button 
+                  onClick={handleUpdateStatus} 
+                  className="flex-1 py-3 bg-[#0F172A] text-white rounded-xl text-xs font-bold shadow-lg hover:bg-slate-800"
+                >
+                  Save Status
+                </button>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
+      )}
+
+      {/* --- VISITOR DETAILS MODAL --- */}
+      {showModal && selectedVisitor && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div className="flex items-center justify-between p-6 border-b border-slate-100">
+              <h2 className="text-xl font-bold text-[#E25A45]">Visitor Details</h2>
+               <button 
+                onClick={() => setShowModal(false)}
+                className="px-6 py-2.5 bg-[#0F172A] text-white rounded-xl text-sm font-bold hover:bg-slate-800 transition-all">
+                Close Profile
+              </button>
+            </div>
+
+            <div className="p-8 grid grid-cols-1 md:grid-cols-3 gap-8">
+              <div className="flex flex-col items-center gap-4">
+                <div className="w-32 h-32 rounded-2xl border-4 border-slate-50 overflow-hidden shadow-lg bg-white relative">
+  {selectedVisitor.visitorPhoto ? (
+    <img 
+      src={selectedVisitor.visitorPhoto} 
+      alt="Visitor" 
+      className="absolute inset-0 w-full h-full object-cover"
+      key={selectedVisitor.displayId} // Forces a re-render when switching visitors
+      onError={(e) => {
+        console.error("Browser cannot render this Base64 string.");
+        e.target.src = "https://via.placeholder.com/150?text=Invalid+Image";
+      }}
+    />
+  ) : (
+    <div className="w-full h-full bg-slate-100 flex items-center justify-center">
+      <FaUserCircle size={64} className="text-slate-300" />
+    </div>
+  )}
+</div>
+                <span className={`px-4 py-1 rounded-full text-[10px] font-bold border ${getStatusStyles(selectedVisitor.status)}`}>
+                  {selectedVisitor.status}
+                </span>
+              </div>
+
+              <div className="md:col-span-2 grid grid-cols-2 gap-y-6 gap-x-4">
+                {[
+                  { label: "Visitor ID", value: selectedVisitor.displayId },
+                  { label: "Full Name", value: selectedVisitor.visitorName },
+                  { label: "Phone", value: selectedVisitor.phone },
+                  { label: "Email", value: selectedVisitor.email },
+                  { label: "Gender", value: selectedVisitor.gender },
+                  { label: "Whom to Meet", value: selectedVisitor.whomToMeet },
+                  { label: "Purpose", value: selectedVisitor.purpose },
+                  { label: "Date", value: `${selectedVisitor.day}, ${selectedVisitor.date}` },
+                  { label: "Time Slot", value: `${selectedVisitor.timeIn} - ${selectedVisitor.timeOut}` },
+                   { label: "Description", value: selectedVisitor.description }, // Added
+  
+                  { label: "Address", value: selectedVisitor.address }, // Added
+ 
+                ].map((item, idx) => (
+                  <div key={idx} className={item.label === "Address" ? "col-span-2" : ""}>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{item.label}</p>
+                    <p className="text-sm font-semibold text-slate-700">{item.value || "---"}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            
+          </div>
+        </div>
+      )}
     </div>
   );
 };
