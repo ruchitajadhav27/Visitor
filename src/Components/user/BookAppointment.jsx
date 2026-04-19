@@ -1,0 +1,295 @@
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import axios from "axios";
+import Webcam from "react-webcam";
+import { 
+  FaCalendarCheck, FaClock, FaUser, FaPhone, FaEnvelope, 
+  FaMapMarkerAlt, FaVenusMars, FaBullseye, FaAlignLeft, 
+  FaUserFriends, FaIdCard, FaShareAlt, FaCamera, FaPen, FaCheckCircle, FaTrash
+} from "react-icons/fa";
+
+const BookAppointment = () => {
+  const webcamRef = useRef(null);
+  const [showCamera, setShowCamera] = useState(false);
+  const [selectedSlot, setSelectedSlot] = useState(null);
+  const [availableSlots, setAvailableSlots] = useState([]);
+  const [visitHistory, setVisitHistory] = useState("");
+  const [formData, setFormData] = useState({
+    visitorName: "", phone: "", email: "", address: "", gender: "Male",
+    purpose: "Business Meeting", description: "", whomToMeet: "",
+    idProof: "", reference: "Social Media", visitorPhoto: "", remark: "", resumeFile: ""
+  });
+
+  const capture = useCallback(() => {
+    if (webcamRef.current) {
+      const imageSrc = webcamRef.current.getScreenshot();
+      setFormData((prev) => ({ ...prev, visitorPhoto: imageSrc }));
+      setShowCamera(false);
+    }
+  }, [webcamRef]);
+
+  useEffect(() => {
+    fetchSlots();
+  }, []);
+
+  const fetchSlots = async () => {
+    try {
+      const res = await axios.get("http://localhost:8080/api/appointments/available");
+      setAvailableSlots(res.data);
+    } catch (err) {
+      console.error("Error fetching slots", err);
+    }
+  };
+
+  const checkVisitHistory = async (email) => {
+    if (!email || !email.includes("@")) return;
+    try {
+      const res = await axios.get(`http://localhost:8080/api/appointments/my-meetings`, {
+        params: { email: email }
+      });
+      const previousMeetings = res.data;
+      if (previousMeetings && previousMeetings.length > 0) {
+        const lastMeeting = previousMeetings[previousMeetings.length - 1];
+        const count = previousMeetings.length + 1;
+        setVisitHistory(`${count}${getOrdinal(count)} visit (Last: ${lastMeeting.date} - ${lastMeeting.purpose})`);
+      } else {
+        setVisitHistory("1st Visit");
+      }
+    } catch (err) {
+      setVisitHistory("1st Visit");
+    }
+  };
+
+  const getOrdinal = (n) => {
+    const s = ["th", "st", "nd", "rd"];
+    const v = n % 100;
+    return s[(v - 20) % 10] || s[v] || s[0];
+  };
+
+  const handleResumeUpload = (e) => {
+    const file = e.target.files[0];
+    if (file && file.type === "application/pdf") {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setFormData({ ...formData, resumeFile: reader.result });
+      };
+      reader.readAsDataURL(file);
+    } else {
+      alert("Please upload a PDF file only.");
+    }
+  };
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    if (!selectedSlot) return alert("Please select a time slot");
+    try {
+      const payload = { ...formData, visitHistory };
+      await axios.put(`http://localhost:8080/api/appointments/book/${selectedSlot.id}`, payload);
+      alert("Appointment Booked Successfully!");
+      setSelectedSlot(null);
+      setVisitHistory("");
+      fetchSlots();
+    } catch (err) {
+      alert("Booking failed. Please try again.");
+    }
+  };
+
+  const inputStyle = "w-full bg-slate-50 border border-slate-200 rounded-xl px-12 py-4 text-[#0F172A] outline-none focus:border-[#0F172A] focus:bg-white transition-all placeholder:text-slate-400";
+  const iconStyle = "absolute left-4 top-1/2 -translate-y-1/2 text-[#0F172A]/60 group-focus-within:text-[#0F172A] transition-colors";
+
+  return (
+    <div className="space-y-8 animate-fadeIn pb-20" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+      <div>
+        <h1 className="text-3xl font-bold text-[#0F172A]">
+          Book <span className="text-[#E25A45]">Appointment</span>
+        </h1>
+        <p className="text-slate-500 text-sm font-medium mt-1">Select a slot and provide your details to confirm.</p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-6">
+          <div className="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-xl">
+            <h3 className="text-lg font-bold text-[#0F172A] mb-6 flex items-center gap-2">
+              <FaClock className="text-[#E25A45]" /> Available Slots
+            </h3>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {availableSlots.map((slot) => (
+                <button
+                  key={slot.id}
+                  onClick={() => setSelectedSlot(slot)}
+                  className={`p-4 rounded-2xl font-bold text-sm transition-all border-2 ${
+                    selectedSlot?.id === slot.id
+                      ? "bg-[#0F172A] text-white border-[#0F172A] shadow-lg"
+                      : "bg-white text-slate-600 border-slate-100 hover:border-[#0F172A]"
+                  }`}
+                >
+                  {slot.timeIn} <br/>
+                  <span className="text-[10px] opacity-70">{slot.date}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {selectedSlot && (
+            <div className="bg-white p-10 rounded-[2.5rem] border border-slate-100 shadow-2xl animate-slideUp">
+              <div className="mb-8 p-4 bg-orange-50 rounded-2xl border border-orange-100 text-center">
+                <p className="text-[#E25A45] text-sm font-bold">
+                  Selected: {selectedSlot.timeIn} on {selectedSlot.day}, {selectedSlot.date}
+                </p>
+              </div>
+
+              {visitHistory && (
+                <div className="mb-4 inline-flex items-center gap-2 px-4 py-2 bg-emerald-50 border border-emerald-100 rounded-full">
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                  </span>
+                  <p className="text-xs font-bold text-emerald-700 uppercase tracking-wide">
+                    Visit History: <span className="text-emerald-900">{visitHistory}</span>
+                  </p>
+                </div>
+              )}
+
+              <h2 className="text-2xl font-bold text-[#0F172A] mb-8">Visitor's Detail</h2>
+              
+              <form onSubmit={handleSave} className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="relative group">
+                    <FaUser className={iconStyle} />
+                    <input type="text" placeholder="Visitor Name" required className={inputStyle} 
+                      onChange={(e)=>setFormData({...formData, visitorName: e.target.value})}/>
+                  </div>
+                  <div className="relative group">
+                    <FaPhone className={iconStyle} />
+                    <input type="tel" placeholder="Phone number" required className={inputStyle} 
+                      onChange={(e)=>setFormData({...formData, phone: e.target.value})}/>
+                  </div>
+                </div>
+
+                <div className="relative group">
+                  <FaEnvelope className={iconStyle} />
+                  <input type="email" placeholder="Email" required className={inputStyle} 
+                    onChange={(e)=>setFormData({...formData, email: e.target.value})}
+                    onBlur={(e) => checkVisitHistory(e.target.value)}
+                    />
+                </div>
+
+                <div className="relative group">
+                  <FaMapMarkerAlt className={iconStyle} />
+                  <input type="text" placeholder="Address" required className={inputStyle} 
+                    onChange={(e)=>setFormData({...formData, address: e.target.value})}/>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="relative group">
+                    <FaVenusMars className={iconStyle} />
+                    <select className={`${inputStyle} appearance-none`} onChange={(e)=>setFormData({...formData, gender: e.target.value})}>
+                      <option>Male</option>
+                      <option>Female</option>
+                    </select>
+                  </div>
+                  <div className="relative group">
+                    <FaBullseye className={iconStyle} />
+                    <select className={`${inputStyle} appearance-none`} onChange={(e)=>setFormData({...formData, purpose: e.target.value})}>
+                      <option>Business Meeting</option>
+                      <option>Interview</option>
+                      <option>Course Inquiry</option>
+                      <option>Job Discussion</option>
+                      <option>Client Visit</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="relative group">
+                  <FaAlignLeft className="absolute left-4 top-6 text-[#0F172A]/60 group-focus-within:text-[#0F172A]" />
+                  <textarea placeholder="Description" rows="3" className={`${inputStyle} py-5`}
+                    onChange={(e)=>setFormData({...formData, description: e.target.value})}></textarea>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="relative group">
+                    <FaUserFriends className={iconStyle} />
+                    <input type="text" placeholder="Whom to meet" required className={inputStyle} 
+                      onChange={(e)=>setFormData({...formData, whomToMeet: e.target.value})}/>
+                  </div>
+                  <div className="relative group">
+                    <FaIdCard className={iconStyle} />
+                    <input type="text" placeholder="ID proof" className={inputStyle} 
+                      onChange={(e)=>setFormData({...formData, idProof: e.target.value})}/>
+                  </div>
+                </div>
+
+                <div className="relative group">
+                  <FaShareAlt className={iconStyle} />
+                  <select className={`${inputStyle} appearance-none`} onChange={(e)=>setFormData({...formData, reference: e.target.value})}>
+                    <option>Social Media</option>
+                    <option>Friend</option>
+                    <option>Advertisement</option>
+                  </select>
+                </div>
+
+                {/* PHOTO SECTION */}
+                <div className="space-y-4">
+                  {!showCamera && !formData.visitorPhoto && (
+                    <button type="button" onClick={() => setShowCamera(true)}
+                      className="w-full flex flex-col items-center justify-center gap-3 rounded-2xl py-10 border-2 border-dashed border-slate-200 text-slate-400 hover:border-[#E25A45] hover:text-[#E25A45] transition-all bg-slate-50">
+                      <FaCamera className="text-3xl" />
+                      <span className="font-bold">Open Live Camera</span>
+                    </button>
+                  )}
+
+                  {showCamera && (
+                    <div className="relative rounded-2xl overflow-hidden border-4 border-[#0F172A] bg-black">
+                      <Webcam audio={false} ref={webcamRef} screenshotFormat="image/jpeg" className="w-full h-auto" />
+                      <div className="absolute bottom-6 left-0 right-0 flex justify-center gap-4">
+                        <button type="button" onClick={capture} className="bg-[#E25A45] text-white px-8 py-3 rounded-full font-bold">Capture Now</button>
+                        <button type="button" onClick={() => setShowCamera(false)} className="bg-white text-slate-800 px-8 py-3 rounded-full font-bold">Cancel</button>
+                      </div>
+                    </div>
+                  )}
+
+                  {formData.visitorPhoto && !showCamera && (
+                    <div className="relative w-full max-w-sm mx-auto">
+                      <img src={formData.visitorPhoto} alt="captured" className="rounded-2xl border-4 border-emerald-500 w-full" />
+                      <button type="button" onClick={() => setShowCamera(true)} className="absolute top-2 right-2 bg-white p-2 rounded-full text-red-500 shadow-md"><FaTrash /></button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="relative group">
+                    <input type="file" id="resumeInput" className="hidden" accept=".pdf" onChange={handleResumeUpload}/>
+                    <button type="button" onClick={()=>document.getElementById('resumeInput').click()} 
+                        className={`w-full flex items-center justify-center gap-3 rounded-xl py-4 font-bold transition-all ${formData.resumeFile ? 'bg-blue-500 text-white' : 'bg-slate-100 text-slate-700 border border-dashed border-slate-300'}`}>
+                        <FaAlignLeft /> {formData.resumeFile ? "Resume Uploaded" : "Upload Resume (PDF)"}
+                    </button>
+                  </div>
+                  <div className="relative group">
+                    <FaPen className={iconStyle} />
+                    <input type="text" placeholder="Remark (optional)" className={inputStyle} 
+                      onChange={(e)=>setFormData({...formData, remark: e.target.value})}/>
+                  </div>
+                </div>
+
+                <div className="flex gap-4 pt-6">
+                  <button type="button" onClick={() => setSelectedSlot(null)} className="flex-1 py-4 rounded-xl border border-slate-200 text-slate-500 font-bold hover:bg-slate-50">Cancel</button>
+                  <button type="submit" className="flex-1 py-4 rounded-xl bg-[#E25A45] text-white font-bold shadow-lg shadow-[#E25A45]/30 hover:scale-[1.02] transition-all">Save Appointment</button>
+                </div>
+              </form>
+            </div>
+          )}
+        </div>
+
+        <div className="h-fit bg-[#0F172A] rounded-[2.5rem] p-8 text-white shadow-2xl">
+          <div className="w-12 h-12 bg-[#E25A45] rounded-2xl flex items-center justify-center mb-6"><FaCalendarCheck className="text-xl" /></div>
+          <h3 className="text-xl font-bold mb-4">Booking Policy</h3>
+          <ul className="text-slate-300 text-sm space-y-4">
+            <li className="flex gap-3"><span className="text-[#E25A45] font-bold">•</span> Arrive 5 mins early.</li>
+            <li className="flex gap-3"><span className="text-[#E25A45] font-bold">•</span> Carry valid ID proof.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default BookAppointment;

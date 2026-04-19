@@ -56,7 +56,7 @@ const AboutDetectiveSection = () => {
           </div>
         </div>
       </div>
-      <style jsx>{` @keyframes vertical-scroll { 0% { transform: translateY(0); } 100% { transform: translateY(-50%); } } .animate-vertical-scroll { animation: vertical-scroll 25s linear infinite; } .pause-scroll:hover { animation-play-state: paused; } `}</style>
+      <style >{` @keyframes vertical-scroll { 0% { transform: translateY(0); } 100% { transform: translateY(-50%); } } .animate-vertical-scroll { animation: vertical-scroll 25s linear infinite; } .pause-scroll:hover { animation-play-state: paused; } `}</style>
     </section>
   );
 };
@@ -97,7 +97,7 @@ const CourseCardsSection = () => {
           ))}
         </div>
       </div>
-      <style jsx>{` 
+      <style>{` 
         @keyframes horizontal-scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } } 
         .animate-horizontal-scroll { display: flex; width: max-content; animation: horizontal-scroll 30s linear infinite; } 
         .pause-scroll:hover { animation-play-state: paused; } 
@@ -115,7 +115,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen w-full bg-white">
-      <Header onAdminClick={() => alert("Admin Panel coming soon!")} />
+      
       
       <HeroSection />
       
