@@ -49,42 +49,51 @@ const ManageSlots = () => {
   }
 };
 
-  const fetchBooked = async () => {
+  // Temporarily change this in your useEffect to see if data exists at all
+const fetchBooked = async () => {
+  try {
     const res = await axios.get("http://localhost:8080/api/appointments/booked");
-    setBookedMeetings(res.data);
-  };
+    // Just set all for now to verify the connection works
+    setBookedMeetings(res.data); 
+  } catch (err) {
+    console.error(err);
+  }
+};
 
   const handleAddSlot = async (e) => {
-    e.preventDefault();
-    try {
-      await axios.post("http://localhost:8080/api/appointments/slots", {
-        date: selectedDate,
-        timeIn: timeInput
-      });
-      alert("Slot created successfully!");
-      setTimeInput("");
-      fetchSlots();
-    } catch (err) {
-      alert("Error adding slot. Check time format (e.g., 10:00 AM)");
-    }
-  };
+  e.preventDefault();
+  
+  // Convert 24h (13:00) to 12h (01:00 PM)
+  const [hours, minutes] = timeInput.split(':');
+  const period = hours >= 12 ? 'PM' : 'AM';
+  const hours12 = hours % 12 || 12;
+  const formattedTime = `${hours12}:${minutes} ${period}`;
+
+  try {
+    await axios.post("http://localhost:8080/api/appointments/slots", {
+      date: selectedDate,
+      timeIn: formattedTime // Send the formatted version
+    });
+    alert("Slot created successfully!");
+    setTimeInput("");
+    fetchSlots();
+  } catch (err) {
+    alert("Error adding slot.");
+  }
+};
 
   const handleDeleteSlot = async (slotId) => {
-    if (window.confirm("Are you sure you want to permanently delete this time slot?")) {
-      try {
-        // 1. Updated URL to match AppointmentController
-        const response = await axios.delete(`http://localhost:8080/api/appointments/${slotId}`);
-
-        if (response.status === 200) {
-          // 2. Filter using both _id (MongoDB) and id
-          setSlots(prevSlots => prevSlots.filter(slot => (slot._id || slot.id) !== slotId));
-        }
-      } catch (error) {
-        console.error("Error deleting slot:", error);
-        alert("Failed to delete the slot. Check console for details.");
-      }
+  if (window.confirm("Delete this time slot?")) {
+    try {
+      await axios.delete(`http://localhost:8080/api/appointments/${slotId}`);
+      
+      // Update UI: Check for both id and _id
+      setSlots(prev => prev.filter(s => s.id !== slotId && s._id !== slotId));
+    } catch (error) {
+      console.error("Delete error:", error);
     }
-  };
+  }
+};
 
   return (
     <div className="space-y-8 animate-fadeIn" style={{ fontFamily: "'Montserrat', sans-serif" }}>
