@@ -1,9 +1,10 @@
+// src/Components/admin/Header.jsx
 import React, { useState, useEffect, useRef } from "react";
-import { FaBell, FaUserCircle, FaCalendarAlt, FaArrowRight } from "react-icons/fa";
+import { FaBell, FaUserCircle, FaCalendarAlt, FaArrowRight, FaBars } from "react-icons/fa";
 import SockJS from "sockjs-client";
 import Stomp from "stompjs";
 
-const Header = ({ setActiveTab }) => {
+const Header = ({ setActiveTab, onMenuClick }) => {
   const [notifications, setNotifications] = useState(() => {
     const saved = localStorage.getItem("admin_notifications");
     return saved ? JSON.parse(saved) : [];
@@ -35,10 +36,6 @@ const Header = ({ setActiveTab }) => {
     }
   }, [showDropdown]); 
 
-  const handleToggleDropdown = () => {
-    setShowDropdown(!showDropdown);
-  };
-
   useEffect(() => {
     const socket = new SockJS("http://localhost:8080/ws-notifications");
     const stompClient = Stomp.over(socket);
@@ -47,23 +44,31 @@ const Header = ({ setActiveTab }) => {
     stompClient.connect({}, () => {
       stompClient.subscribe("/topic/admin-notifications", (message) => {
         const newNotif = JSON.parse(message.body);
-        const notificationWithTime = {
-          ...newNotif,
-          id: Date.now(),
-          isRead: false, 
-          receivedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        };
-        const updatedList = [notificationWithTime, ...notifications];
-  setNotifications(updatedList);
-  
-  // ADD THIS LINE: This tells other components the data changed
-  window.dispatchEvent(new Event("admin_notifications_updated"));
+        
+        setNotifications((prevNotifications) => {
+          const isDuplicate = prevNotifications.some(
+            n => n.message === newNotif.message && n.dateTime === newNotif.dateTime
+          );
+          
+          if (isDuplicate) return prevNotifications;
+          const notificationWithTime = {
+            ...newNotif,
+            id: Date.now(),
+            isRead: false,
+            receivedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          };
+          
+          const updatedList = [notificationWithTime, ...prevNotifications];
+          localStorage.setItem("admin_notifications", JSON.stringify(updatedList));
+          return updatedList;
+        });
+
+        window.dispatchEvent(new Event("admin_notifications_updated"));
       });
     });
 
     return () => {
       if (stompClient && stompClient.connected) stompClient.disconnect();
-      else socket.close();
     };
   }, []);
 
@@ -75,29 +80,43 @@ const Header = ({ setActiveTab }) => {
   const unreadCount = notifications.filter(n => !n.isRead).length;
 
   return (
-    <header className="fixed top-0 right-0 left-0 md:left-64 h-20 bg-white border-b border-slate-100 z-40 flex items-center justify-between px-8 shadow-sm">
-      <div className="flex items-center">
-        <h1 className="text-[#0F172A] font-bold text-lg md:text-2xl tracking-tight">
-          Visitor <span className="text-[#E25A45]">Integrated</span> Management System
+    <header className="fixed top-0 right-0 left-0 md:left-64 h-20 bg-white border-b border-slate-100 z-40 flex items-center justify-between px-4 md:px-8 shadow-sm">
+      
+      {/* LEFT SECTION: Hamburger + Title */}
+      <div className="flex items-center gap-3">
+        {/* Mobile Hamburger Button */}
+        <button 
+          onClick={onMenuClick}
+          className="md:hidden w-10 h-10 flex items-center justify-center bg-slate-800 text-white rounded-xl shadow-md"
+        >
+          <FaBars size={18} />
+        </button>
+
+        <h1 className="text-[#0F172A] font-bold text-base md:text-2xl tracking-tight leading-tight">
+          <span className="hidden sm:inline">Visitor <span className="text-[#E25A45]">Integrated</span> Management</span>
+          <span className="sm:hidden">VIMS <span className="text-[#E25A45]">Admin</span></span>
         </h1>
       </div>
 
-      <div className="flex items-center gap-4">
+      {/* RIGHT SECTION: Notifications + Profile */}
+      <div className="flex items-center gap-2 md:gap-4">
+        
+        {/* Notifications Dropdown */}
         <div className="relative" ref={dropdownRef}>
           <button 
-            onClick={handleToggleDropdown}
+            onClick={() => setShowDropdown(!showDropdown)}
             className="relative w-10 h-10 flex items-center justify-center bg-[#E25A45]/5 text-[#E25A45] rounded-xl transition-all duration-300 group hover:bg-[#E25A45] hover:text-white"
           >
             <FaBell className="text-lg transition-transform group-hover:rotate-12" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-5 h-5 bg-[#E25A45] border-2 border-white rounded-full flex items-center justify-center text-[10px] text-white font-bold animate-bounce">
+              <span className="absolute -top-1 -right-1 w-5 h-5 bg-[#E25A45] border-2 border-white rounded-full flex items-center justify-center text-[10px] text-white font-bold">
                 {unreadCount}
               </span>
             )}
           </button>
 
           {showDropdown && (
-            <div className="absolute right-0 mt-3 w-80 bg-white border border-slate-100 shadow-2xl rounded-2xl overflow-hidden z-50 animate-fadeIn">
+            <div className="absolute right-[-60px] md:right-0 mt-3 w-[280px] sm:w-80 bg-white border border-slate-100 shadow-2xl rounded-2xl overflow-hidden z-50">
               <div className="p-4 border-b border-slate-50 flex justify-between items-center bg-slate-50/50">
                 <span className="font-bold text-[#0F172A] text-sm">Notifications</span>
                 {notifications.length > 0 && (
@@ -105,7 +124,7 @@ const Header = ({ setActiveTab }) => {
                 )}
               </div>
               
-              <div className="max-h-[350px] overflow-y-auto scrollbar-hide" style={{ msOverflowStyle: 'none', scrollbarWidth: 'none' }}>
+              <div className="max-h-[350px] overflow-y-auto scrollbar-hide">
                 {notifications.length === 0 ? (
                   <div className="p-8 text-center text-slate-400 text-sm italic">No history found</div>
                 ) : (
@@ -136,7 +155,6 @@ const Header = ({ setActiveTab }) => {
                 )}
               </div>
 
-              {/* --- VIEW ALL FOOTER --- */}
               <div className="p-3 border-t border-slate-100 bg-slate-50/50 text-center">
                 <button 
                   onClick={() => {
@@ -153,8 +171,9 @@ const Header = ({ setActiveTab }) => {
           )}
         </div>
 
-        <div className="flex items-center gap-3 pl-4 border-l border-slate-100">
-           <div className="hidden md:flex flex-col items-end">
+        {/* Profile Section */}
+        <div className="flex items-center gap-2 md:gap-3 pl-2 md:pl-4 border-l border-slate-100">
+          <div className="hidden lg:flex flex-col items-end">
             <span className="text-sm font-bold text-[#0F172A]">Admin Panel</span>
             <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">Super Operator</span>
           </div>

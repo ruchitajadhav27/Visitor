@@ -65,28 +65,39 @@ const MyMeetings = () => {
         return "bg-amber-50 text-amber-600 border-amber-100"; // Orange/Amber
       case "Declined": 
         return "bg-red-50 text-red-600 border-red-100"; 
+      case "Visited": 
+      return "bg-blue-50 text-blue-600 border-blue-100"; // Added Visited Style
+      case "No Visited": 
+      case "Not Visited":
+      return "bg-slate-50 text-slate-500 border-slate-100";
       default: 
         return "bg-slate-50 text-slate-500 border-slate-100";
     }
   };
 
   const handleDelete = async (meeting) => {
-  const targetId = meeting._id || meeting.id; // Support both naming conventions
-  
+  // Use _id for MongoDB or id for standard JPA
+  const targetId = meeting._id || meeting.id;
+
   if (!targetId) {
     alert("Error: Meeting ID not found.");
     return;
   }
 
-  if (window.confirm("Are you sure you want to delete this meeting?")) {
+  if (window.confirm("Are you sure you want to cancel this meeting?")) {
     try {
-      await axios.delete(`http://localhost:8080/api/appointments/${targetId}`);
-      alert("Meeting deleted successfully");
-      fetchMeetings(); // Refresh list
-      fetchSlots();
+      // Point to your @PutMapping("/cancel/{id}")
+      await axios.put(`http://localhost:8080/api/appointments/cancel/${targetId}`);
+      
+      alert("Meeting cancelled and slot is now available!");
+      
+      // REFRESH BOTH: This removes the meeting from 'My Meetings' 
+      // and puts the slot back into the 'Available' list
+      fetchMeetings(); 
+      fetchSlots(); 
     } catch (error) {
-      console.error("Delete failed:", error);
-      alert("Failed to delete. Make sure backend has @DeleteMapping.");
+      console.error("Cancellation failed:", error);
+      alert("Failed to cancel meeting.");
     }
   }
 };

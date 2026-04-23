@@ -32,18 +32,24 @@ const ManageSlots = () => {
     fetchSlots();
   }, []);
 
-  const fetchSlots = async () => {
+ const fetchSlots = async () => {
   try {
     const res = await axios.get("http://localhost:8080/api/appointments/available");
-    const now = new Date();
+    
+    // 1. Log the data to the console to see exactly what the backend is sending
+    console.log("Backend Slots:", res.data);
 
+    // 2. Temporarily comment out the filter to verify display
+    setSlots(res.data); 
+    
+    /* // Uncomment this only once you verify the date string format is correct
+    const now = new Date();
     const upcomingSlots = res.data.filter(slot => {
-      // Combining date and time for comparison
       const slotDateTime = new Date(`${slot.date} ${slot.timeIn}`);
       return slotDateTime > now;
     });
-
     setSlots(upcomingSlots);
+    */
   } catch (err) {
     console.error("Fetch failed", err);
   }
@@ -63,20 +69,22 @@ const fetchBooked = async () => {
   const handleAddSlot = async (e) => {
   e.preventDefault();
   
-  // Convert 24h (13:00) to 12h (01:00 PM)
   const [hours, minutes] = timeInput.split(':');
   const period = hours >= 12 ? 'PM' : 'AM';
   const hours12 = hours % 12 || 12;
-  const formattedTime = `${hours12}:${minutes} ${period}`;
+  
+  // Use padStart to ensure it's always 01:00 PM instead of 1:00 PM
+  // This matches the "hh:mm a" format perfectly
+  const formattedTime = `${String(hours12).padStart(2, '0')}:${minutes} ${period}`;
 
   try {
     await axios.post("http://localhost:8080/api/appointments/slots", {
       date: selectedDate,
-      timeIn: formattedTime // Send the formatted version
+      timeIn: formattedTime 
     });
     alert("Slot created successfully!");
     setTimeInput("");
-    fetchSlots();
+    fetchSlots(); // This refreshes the list
   } catch (err) {
     alert("Error adding slot.");
   }

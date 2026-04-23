@@ -16,9 +16,9 @@ const [showEditModal, setShowEditModal] = useState(false);
 const [editData, setEditData] = useState({ id: "", status: "" });
 
 // Add this list of statuses allowed for editing
-const editableStatuses = ["Pending", "Approved", "On-Hold", "Declined", "Blacklisted"];
+const editableStatuses = ["Pending", "Approved", "On-Hold", "Declined", "Visited", "Not Visited"];
 
-  const statuses = ["All", "Pending", "Approved", "On-Hold", "Declined", "Blacklisted"];
+  const statuses = ["All", "Pending", "Approved", "On-Hold", "Declined", "Visited", "Not Visited"];
 
   useEffect(() => {
     const fetchData = async () => {
@@ -52,6 +52,8 @@ const editableStatuses = ["Pending", "Approved", "On-Hold", "Declined", "Blackli
     switch (status) {
       case "Approved": return "bg-emerald-50 text-emerald-600 border-emerald-100";
       case "Pending": return "bg-amber-50 text-amber-600 border-amber-100";
+      case "Visited": return "bg-blue-50 text-blue-600 border-blue-100"; // New style
+      case "Not Visited": return "bg-slate-100 text-slate-600 border-slate-200"; // New style
       case "Declined": return "bg-red-50 text-red-600 border-red-100";
       default: return "bg-slate-50 text-slate-500 border-slate-100";
     }

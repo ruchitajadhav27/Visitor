@@ -72,15 +72,29 @@ const NotificationPage = ({ setActiveTab }) => {
               {notifications.map((n) => (
                 <div key={n.id} className="p-5 hover:bg-slate-50/80 transition-colors group flex items-start justify-between">
                   <div className="flex gap-4">
+                    
                     <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm ${
-                      n.status === 'Approved' ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'
-                    }`}>
-                      {n.status === 'Approved' ? <FaCheckCircle size={20} /> : <FaTimesCircle size={20} />}
-                    </div>
-                    <div>
-                      <h4 className={`text-sm font-bold mb-1 ${n.status === 'Approved' ? 'text-emerald-700' : 'text-red-700'}`}>
-                        Meeting {n.status}
-                      </h4>
+    (n.status === 'Approved' || n.status === 'Visited') 
+      ? 'bg-emerald-50 text-emerald-600' 
+      : (n.status === 'No Visited' || n.status === 'Declined')
+      ? 'bg-red-50 text-red-600'
+      : 'bg-slate-50 text-slate-500'
+  }`}>
+    {/* Update Icon Type */}
+    {(n.status === 'Approved' || n.status === 'Visited') ? (
+      <FaCheckCircle size={20} />
+    ) : (
+      <FaTimesCircle size={20} />
+    )}
+  </div>
+
+  <div>
+    {/* Update Title Text Color */}
+    <h4 className={`text-sm font-bold mb-1 ${
+      (n.status === 'Approved' || n.status === 'Visited') ? 'text-emerald-700' : 'text-red-700'
+    }`}>
+      Meeting {n.status}
+    </h4>
                       <p className="text-slate-600 text-sm leading-relaxed max-w-2xl">
                         {n.message}
                       </p>
