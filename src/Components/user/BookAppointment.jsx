@@ -16,7 +16,7 @@ const BookAppointment = () => {
   const [formData, setFormData] = useState({
     visitorName: "", phone: "", email: "", address: "", gender: "Male",
     purpose: "Business Meeting", description: "", whomToMeet: "",
-    idProof: "", reference: "Social Media", visitorPhoto: "", remark: "", resumeFile: ""
+    idProof: "", reference: "Social Media", visitorPhoto: null , remark: "", resumeFile: ""
   });
 
   const capture = useCallback(() => {
@@ -32,13 +32,22 @@ const BookAppointment = () => {
   }, []);
 
   const fetchSlots = async () => {
-    try {
-      const res = await axios.get("http://localhost:8080/api/appointments/available");
-      setAvailableSlots(res.data);
-    } catch (err) {
-      console.error("Error fetching slots", err);
-    }
-  };
+  try {
+    const res = await axios.get("http://localhost:8080/api/appointments/available");
+    
+    const now = new Date();
+    
+    // Filter out past slots
+    const validSlots = res.data.filter(slot => {
+      const slotDateTime = new Date(`${slot.date} ${slot.timeIn}`);
+      return slotDateTime > now; // Only keep slots that are in the future
+    });
+
+    setAvailableSlots(validSlots);
+  } catch (err) {
+    console.error("Error fetching slots", err);
+  }
+};
 
   const checkVisitHistory = async (email) => {
     if (!email || !email.includes("@")) return;

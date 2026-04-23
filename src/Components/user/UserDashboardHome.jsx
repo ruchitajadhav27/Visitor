@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { 
   FaCalendarPlus, FaHistory, FaVideo, FaUserCircle, 
-  FaArrowRight, FaClock, FaSpinner 
+  FaArrowRight, FaClock, FaSpinner, FaCheckCircle 
 } from "react-icons/fa";
 
 const UserDashboardHome = ({ setActiveTab, setSelectedSlot }) => {
@@ -14,33 +14,41 @@ const UserDashboardHome = ({ setActiveTab, setSelectedSlot }) => {
     nextMeeting: null
   });
 
-  // Get user email from storage to fetch specific data
   const userEmail = localStorage.getItem("userEmail");
 
   useEffect(() => {
-    const fetchDashboardData = async () => {
-      try {
-        setLoading(true);
-        
-        // 1. Fetch Available Slots for the horizontal scroller
-        const slotsRes = await axios.get("http://localhost:8080/api/appointments/available");
-        setAvailableSlots(slotsRes.data.slice(0, 8));
+    // Inside useEffect -> fetchDashboardData
+const fetchDashboardData = async () => {
+  try {
+    setLoading(true);
+    
+    // 1. Fetch and Filter Available Slots (Front-end safety check)
+    const slotsRes = await axios.get("http://localhost:8080/api/appointments/available");
+    
+    const now = new Date();
+    const filteredSlots = slotsRes.data.filter(slot => {
+      const slotDateTime = new Date(`${slot.date} ${slot.timeIn}`);
+      return slotDateTime > now; // Only show slots in the future
+    });
 
-        // 2. Fetch User Specific Stats (Requires the /user-stats endpoint in your Java Controller)
-        if (userEmail) {
-          const statsRes = await axios.get(`http://localhost:8080/api/appointments/user-stats?email=${userEmail}`);
-          setStats({
-            scheduledCount: String(statsRes.data.scheduledCount || 0).padStart(2, '0'),
-            pastCount: String(statsRes.data.pastCount || 0).padStart(2, '0'),
-            nextMeeting: statsRes.data.nextAppointment
-          });
-        }
-      } catch (err) {
-        console.error("Dashboard Data Error:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
+    setAvailableSlots(filteredSlots.slice(0, 8));
+
+    // 2. Fetch User Stats
+    if (userEmail) {
+      const statsRes = await axios.get(`http://localhost:8080/api/appointments/user-stats?email=${userEmail}`);
+      
+      setStats({
+        scheduledCount: String(statsRes.data.scheduledCount || 0).padStart(2, '0'),
+        pastCount: String(statsRes.data.pastCount || 0).padStart(2, '0'),
+        nextMeeting: statsRes.data.nextAppointment 
+      });
+    }
+  } catch (err) {
+    console.error("Dashboard Data Error:", err);
+  } finally {
+    setLoading(false);
+  }
+};
 
     fetchDashboardData();
   }, [userEmail]);
@@ -79,7 +87,6 @@ const UserDashboardHome = ({ setActiveTab, setSelectedSlot }) => {
 
       {/* 2. Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {/* Dynamic Card 1 */}
         <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-xl shadow-slate-200/30 flex items-center gap-5 hover:border-blue-200 transition-all">
           <div className="bg-blue-500 w-14 h-14 rounded-2xl flex items-center justify-center text-white shadow-lg">
             <FaVideo />
@@ -90,7 +97,6 @@ const UserDashboardHome = ({ setActiveTab, setSelectedSlot }) => {
           </div>
         </div>
 
-        {/* Dynamic Card 2 */}
         <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-xl shadow-slate-200/30 flex items-center gap-5 hover:border-orange-200 transition-all">
           <div className="bg-[#E25A45] w-14 h-14 rounded-2xl flex items-center justify-center text-white shadow-lg">
             <FaHistory />
@@ -114,13 +120,16 @@ const UserDashboardHome = ({ setActiveTab, setSelectedSlot }) => {
                   <h3 className="font-black text-[#0F172A] truncate w-32 md:w-auto">
                     {stats.nextMeeting.whomToMeet}
                   </h3>
+                  <span className="inline-block mt-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-600 text-[8px] font-black uppercase border border-emerald-100">
+                    {stats.nextMeeting.status}
+                  </span>
                 </div>
               </div>
               <div className="text-right">
                 <div className="flex items-center gap-2 text-[#0F172A] font-black text-sm justify-end">
                   <FaClock className="text-[#E25A45]" size={12} /> {stats.nextMeeting.timeIn}
                 </div>
-                <p className="text-[10px] text-slate-400 font-black uppercase mt-1">
+                <p className="text-[10px] text-[#E25A45] font-black uppercase mt-1 bg-orange-50 px-2 py-1 rounded-lg border border-orange-100 inline-block">
                    {stats.nextMeeting.date}
                 </p>
               </div>
@@ -135,6 +144,7 @@ const UserDashboardHome = ({ setActiveTab, setSelectedSlot }) => {
 
       {/* 3. Action Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        {/* Booking Card */}
         <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 group hover:border-[#E25A45] transition-all duration-500 shadow-xl shadow-slate-200/40 relative overflow-hidden flex flex-col">
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-6">
@@ -159,7 +169,7 @@ const UserDashboardHome = ({ setActiveTab, setSelectedSlot }) => {
                     >
                       <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1 group-hover/slot:text-[#E25A45]">{slot.day}</p>
                       <p className="text-sm font-black text-[#0F172A] mb-1">{slot.timeIn}</p>
-                      <div className="text-[8px] font-bold text-slate-500 bg-white py-1 rounded-lg border border-slate-100 uppercase">
+                      <div className="text-[8px] font-bold text-[#E25A45] bg-white py-1 rounded-lg border border-orange-100 uppercase shadow-sm">
                         {slot.date}
                       </div>
                     </div>
@@ -182,6 +192,7 @@ const UserDashboardHome = ({ setActiveTab, setSelectedSlot }) => {
           </div>
         </div>
 
+        {/* History Card */}
         <div 
           className="bg-white p-8 rounded-[2.5rem] border border-slate-100 group hover:border-[#0F172A] transition-all duration-500 cursor-pointer shadow-xl shadow-slate-200/40 relative overflow-hidden flex flex-col justify-between" 
           onClick={() => setActiveTab("history")}
@@ -193,7 +204,19 @@ const UserDashboardHome = ({ setActiveTab, setSelectedSlot }) => {
             <h3 className="text-2xl font-black text-[#0F172A] tracking-tight">Meeting History</h3>
             <p className="text-slate-500 text-sm mt-2 leading-relaxed font-medium">Check the status and logs of your previous or pending requests.</p>
           </div>
-          <div className="mt-12 flex items-center gap-2 text-slate-400 font-black text-[10px] uppercase tracking-[0.2em] group-hover:text-[#0F172A] transition-colors">
+          
+          <div className="mt-6 flex -space-x-3 overflow-hidden">
+             {[1, 2, 3].map((i) => (
+                <div key={i} className="inline-block h-8 w-8 rounded-full ring-4 ring-white bg-slate-100 flex items-center justify-center text-slate-300">
+                  <FaUserCircle size={16} />
+                </div>
+             ))}
+             <div className="flex items-center justify-center h-8 w-8 rounded-full ring-4 ring-white bg-orange-50 text-[#E25A45] text-[8px] font-black">
+                +{stats.pastCount}
+             </div>
+          </div>
+
+          <div className="mt-8 flex items-center gap-2 text-slate-400 font-black text-[10px] uppercase tracking-[0.2em] group-hover:text-[#0F172A] transition-colors">
             View History <FaArrowRight className="group-hover:translate-x-1 transition-transform"/>
           </div>
         </div>

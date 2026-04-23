@@ -182,3 +182,13 @@
     border-right-color: var(--border);
   }
 }
+
+/* Add this to your CSS file */
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;  /* IE and Edge */
+    scrollbar-width: none;  /* Firefox */
+}

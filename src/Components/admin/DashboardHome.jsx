@@ -82,33 +82,46 @@ const DashboardHome = () => {
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left">
-              <tbody className="divide-y divide-slate-50">
-                {recentVisitors.map((v, index) => (
-                  <tr key={index} className="hover:bg-slate-50/50 transition-colors">
-                    <td className="px-8 py-5">
-                      <span className="text-[#E25A45] font-bold text-xs bg-[#E25A45]/5 px-2 py-1 rounded">
-                        {`VIS-${String(visitors.indexOf(v) + 1).padStart(3, '0')}`}
-                      </span>
-                    </td>
-                    <td className="px-8 py-5">
-                      <div className="flex flex-col">
-                        <span className="text-sm font-bold text-[#0F172A]">{v.visitorName}</span>
-                        <span className="text-[10px] text-slate-400 font-medium">{v.purpose}</span>
-                      </div>
-                    </td>
-                    <td className="px-8 py-5 text-xs font-semibold text-slate-500">{v.timeIn}</td>
-                    <td className="px-8 py-5 text-right">
-                      <span className={`px-3 py-1 rounded-full text-[10px] font-bold border ${
-                        v.status === "Approved" ? "bg-emerald-50 text-emerald-600 border-emerald-100" :
-                        v.status === "Pending" ? "bg-amber-50 text-amber-600 border-amber-100" :
-                        "bg-red-50 text-[#E25A45] border-red-100"
-                      }`}>
-                        {v.status || "Pending"}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
+             <tbody className="divide-y divide-slate-50">
+  {recentVisitors.map((v, index) => (
+    <tr key={index} className="hover:bg-slate-50/50 transition-colors group">
+      {/* Combined ID & Name Column to prevent "going down" look */}
+      <td className="pl-8 py-5">
+        <div className="flex items-center gap-4">
+          <div className="flex-shrink-0">
+            <span className="text-[#E25A45] font-black text-[10px] bg-orange-50 px-2 py-1 rounded-md border border-orange-100 uppercase tracking-tighter">
+              {`VIS-${String(visitors.indexOf(v) + 1).padStart(3, '0')}`}
+            </span>
+          </div>
+          <div className="flex flex-col min-w-0">
+            <span className="text-sm font-black text-[#0F172A] truncate group-hover:text-[#E25A45] transition-colors">
+              {v.visitorName}
+            </span>
+            <span className="text-[9px] text-slate-400 font-bold uppercase tracking-tight truncate">
+              {v.purpose}
+            </span>
+          </div>
+        </div>
+      </td>
+
+      {/* Time Column - Fixed width to prevent jumping */}
+      <td className="px-6 py-5 text-[11px] font-black text-slate-600 whitespace-nowrap">
+        {v.timeIn}
+      </td>
+
+      {/* Status Column - Aligned to the right with standard padding */}
+      <td className="pr-8 py-5 text-right">
+        <span className={`inline-flex px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border ${
+          v.status === "Approved" ? "bg-emerald-50 text-emerald-600 border-emerald-100" :
+          v.status === "Pending" ? "bg-amber-50 text-amber-600 border-amber-100" :
+          "bg-red-50 text-[#E25A45] border-red-100"
+        }`}>
+          {v.status || "Pending"}
+        </span>
+      </td>
+    </tr>
+  ))}
+</tbody>
             </table>
           </div>
         </div>

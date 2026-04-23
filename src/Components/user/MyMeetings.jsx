@@ -83,6 +83,7 @@ const MyMeetings = () => {
       await axios.delete(`http://localhost:8080/api/appointments/${targetId}`);
       alert("Meeting deleted successfully");
       fetchMeetings(); // Refresh list
+      fetchSlots();
     } catch (error) {
       console.error("Delete failed:", error);
       alert("Failed to delete. Make sure backend has @DeleteMapping.");

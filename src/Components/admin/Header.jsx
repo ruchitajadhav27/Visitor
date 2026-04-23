@@ -1,44 +1,166 @@
-import React from "react";
-import { FaBell, FaUserCircle } from "react-icons/fa";
+import React, { useState, useEffect, useRef } from "react";
+import { FaBell, FaUserCircle, FaCalendarAlt, FaArrowRight } from "react-icons/fa";
+import SockJS from "sockjs-client";
+import Stomp from "stompjs";
 
-const Header = () => {
+const Header = ({ setActiveTab }) => {
+  const [notifications, setNotifications] = useState(() => {
+    const saved = localStorage.getItem("admin_notifications");
+    return saved ? JSON.parse(saved) : [];
+  });
+  
+  const [showDropdown, setShowDropdown] = useState(false);
+  const dropdownRef = useRef(null);
+
+  // Persistence
+  useEffect(() => {
+    localStorage.setItem("admin_notifications", JSON.stringify(notifications));
+  }, [notifications]);
+
+  // Outside Click Handler
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setShowDropdown(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Mark as Read Logic
+  useEffect(() => {
+    if (!showDropdown && notifications.some(n => !n.isRead)) {
+      setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+    }
+  }, [showDropdown]); 
+
+  const handleToggleDropdown = () => {
+    setShowDropdown(!showDropdown);
+  };
+
+  useEffect(() => {
+    const socket = new SockJS("http://localhost:8080/ws-notifications");
+    const stompClient = Stomp.over(socket);
+    stompClient.debug = null;
+
+    stompClient.connect({}, () => {
+      stompClient.subscribe("/topic/admin-notifications", (message) => {
+        const newNotif = JSON.parse(message.body);
+        const notificationWithTime = {
+          ...newNotif,
+          id: Date.now(),
+          isRead: false, 
+          receivedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        };
+        const updatedList = [notificationWithTime, ...notifications];
+  setNotifications(updatedList);
+  
+  // ADD THIS LINE: This tells other components the data changed
+  window.dispatchEvent(new Event("admin_notifications_updated"));
+      });
+    });
+
+    return () => {
+      if (stompClient && stompClient.connected) stompClient.disconnect();
+      else socket.close();
+    };
+  }, []);
+
+  const clearNotifications = () => {
+    setNotifications([]);
+    setShowDropdown(false);
+  };
+
+  const unreadCount = notifications.filter(n => !n.isRead).length;
+
   return (
-    <header 
-      className="fixed top-0 right-0 left-0 md:left-64 h-20 bg-white border-b border-slate-100 z-40 flex items-center justify-between px-8 shadow-sm"
-      style={{ fontFamily: "'Montserrat', sans-serif" }}
-    >
-      {/* Subtle Bottom Accent Line */}
-      <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[#E25A45]/20 to-transparent"></div>
-
-      {/* System Title Section */}
+    <header className="fixed top-0 right-0 left-0 md:left-64 h-20 bg-white border-b border-slate-100 z-40 flex items-center justify-between px-8 shadow-sm">
       <div className="flex items-center">
-        <h1 className="text-[#0F172A] font-bold text-4lg md:text-2xl tracking-tight">
+        <h1 className="text-[#0F172A] font-bold text-lg md:text-2xl tracking-tight">
           Visitor <span className="text-[#E25A45]">Integrated</span> Management System
         </h1>
       </div>
 
-      {/* Right Actions */}
       <div className="flex items-center gap-4">
-        
-        {/* BELL ICON */}
-        <button className="relative w-10 h-10 flex items-center justify-center bg-[#E25A45]/5 text-[#E25A45] rounded-xl transition-all duration-300 group hover:bg-[#E25A45] hover:text-white">
-          <FaBell className="text-lg transition-transform group-hover:rotate-12" />
-          {/* Optional: Notification dot */}
-          <span className="absolute top-2 right-2 w-2 h-2 bg-[#E25A45] border-2 border-white rounded-full group-hover:bg-white"></span>
-        </button>
+        <div className="relative" ref={dropdownRef}>
+          <button 
+            onClick={handleToggleDropdown}
+            className="relative w-10 h-10 flex items-center justify-center bg-[#E25A45]/5 text-[#E25A45] rounded-xl transition-all duration-300 group hover:bg-[#E25A45] hover:text-white"
+          >
+            <FaBell className="text-lg transition-transform group-hover:rotate-12" />
+            {unreadCount > 0 && (
+              <span className="absolute -top-1 -right-1 w-5 h-5 bg-[#E25A45] border-2 border-white rounded-full flex items-center justify-center text-[10px] text-white font-bold animate-bounce">
+                {unreadCount}
+              </span>
+            )}
+          </button>
 
-        {/* User Profile Section */}
+          {showDropdown && (
+            <div className="absolute right-0 mt-3 w-80 bg-white border border-slate-100 shadow-2xl rounded-2xl overflow-hidden z-50 animate-fadeIn">
+              <div className="p-4 border-b border-slate-50 flex justify-between items-center bg-slate-50/50">
+                <span className="font-bold text-[#0F172A] text-sm">Notifications</span>
+                {notifications.length > 0 && (
+                  <button onClick={clearNotifications} className="text-[10px] uppercase font-bold text-[#E25A45] hover:underline">Clear All</button>
+                )}
+              </div>
+              
+              <div className="max-h-[350px] overflow-y-auto scrollbar-hide" style={{ msOverflowStyle: 'none', scrollbarWidth: 'none' }}>
+                {notifications.length === 0 ? (
+                  <div className="p-8 text-center text-slate-400 text-sm italic">No history found</div>
+                ) : (
+                  notifications.map((n) => (
+                    <div 
+                      key={n.id} 
+                      className={`p-4 border-b border-slate-50 transition-colors ${!n.isRead ? 'bg-orange-50/80' : 'bg-white'} hover:bg-slate-50`}
+                    >
+                      <div className="flex gap-3">
+                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${!n.isRead ? 'bg-[#E25A45]/20' : 'bg-slate-100'}`}>
+                          <FaCalendarAlt size={14} className="text-[#E25A45]" />
+                        </div>
+                        <div className="flex-1">
+                          <p className={`text-xs leading-tight ${!n.isRead ? 'font-bold text-[#0F172A]' : 'font-medium text-slate-600'}`}>
+                            {n.message}
+                          </p>
+                          <p className="text-[10px] text-slate-500 mt-1 uppercase tracking-tight">
+                            {n.purpose} • {n.dateTime}
+                          </p>
+                          <div className="flex justify-between items-center mt-2">
+                             <span className="text-[9px] text-slate-400">{n.receivedAt}</span>
+                             {!n.isRead && <span className="w-2 h-2 bg-[#E25A45] rounded-full animate-pulse"></span>}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* --- VIEW ALL FOOTER --- */}
+              <div className="p-3 border-t border-slate-100 bg-slate-50/50 text-center">
+                <button 
+                  onClick={() => {
+                    setShowDropdown(false);
+                    setActiveTab("notifications"); 
+                  }}
+                  className="flex items-center justify-center gap-2 w-full text-xs font-bold text-[#0F172A]/70 hover:text-[#E25A45] transition-colors group/btn"
+                >
+                  View All Notifications 
+                  <FaArrowRight size={10} className="transition-transform group-hover/btn:translate-x-1" />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
         <div className="flex items-center gap-3 pl-4 border-l border-slate-100">
-          <div className="hidden md:flex flex-col items-end">
+           <div className="hidden md:flex flex-col items-end">
             <span className="text-sm font-bold text-[#0F172A]">Admin Panel</span>
             <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">Super Operator</span>
           </div>
-          
-          <div className="group relative cursor-pointer">
-             <div className="relative w-10 h-10 rounded-xl bg-[#0F172A] flex items-center justify-center shadow-md transition-all duration-300 group-hover:bg-[#E25A45]">
-               <FaUserCircle className="text-2xl text-white" />
-               <div className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full border-2 border-white"></div>
-             </div>
+          <div className="relative w-10 h-10 rounded-xl bg-[#0F172A] flex items-center justify-center shadow-md">
+            <FaUserCircle className="text-2xl text-white" />
+            <div className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full border-2 border-white"></div>
           </div>
         </div>
       </div>

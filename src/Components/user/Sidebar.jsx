@@ -1,12 +1,13 @@
 // src/Components/user/Sidebar.jsx
 import React from "react";
-import { FaThLarge, FaCalendarPlus, FaHistory, FaSignOutAlt, FaUserCircle } from "react-icons/fa";
+import { FaThLarge, FaCalendarPlus, FaHistory, FaSignOutAlt, FaUserCircle, FaBriefcase } from "react-icons/fa";
 import logo2 from "../../assets/logo2.png";
 
 const Sidebar = ({ activeTab, setActiveTab, onLogout }) => {
   const menus = [
     { id: "dashboard", label: "Dashboard", icon: <FaThLarge /> },
     { id: "book", label: "Book Appointment", icon: <FaCalendarPlus /> },
+    { id: "interview", label: "Interview/Job", icon: <FaBriefcase /> },
     { id: "history", label: "My Meetings", icon: <FaHistory /> },
 
   ];

@@ -5,6 +5,7 @@ import ScheduleMeeting from "./ScheduleMeeting";
 import VisitorManagement from "./VisitorManagement";
 import ManageSlots from "./ManageSlots";
 import VisitorHistory from "./VisitorHistory";
+import AdminNotificationPage from "./AdminNotificationPage";
 
 const AdminDashboard = ({ onLogout }) => { 
   const [activeTab, setActiveTab] = useState("dashboard");
@@ -16,6 +17,8 @@ const AdminDashboard = ({ onLogout }) => {
       case "schedule": return <ScheduleMeeting />;
       case "management": return <VisitorManagement />;
       case "history" :return <VisitorHistory />
+      case "notifications": 
+      return <AdminNotificationPage setActiveTab={setActiveTab} />;
       default: return <DashboardHome />;
     }
   };
