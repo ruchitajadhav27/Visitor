@@ -85,9 +85,7 @@ export default function Splash({ onGetStarted }) {
           Get Started
         </button>
         
-        <p className="text-white/40 mt-6 md:mt-8 text-xs md:text-sm">
-          Already have an account? <span className="text-white font-bold cursor-pointer hover:underline">Log In</span>
-        </p>
+        
       </div>
 
     </div>

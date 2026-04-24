@@ -165,58 +165,173 @@ const handleSaveEdit = async (e) => {
           />
         </div>
       </div>
-
-      <div className="flex gap-2 overflow-x-auto">
+       
+       <div className="flex gap-2 overflow-x-auto no-scrollbar px-2">
+      
         {statuses.map((tab) => (
-          <button key={tab} onClick={() => setActiveFilter(tab)}
-            className={`px-5 py-2 rounded-lg text-xs font-semibold border transition-all ${activeFilter === tab ? "bg-[#E25A45] text-white border-[#E25A45]" : "bg-white text-slate-600 border-slate-200"}`}
-          > {tab} </button>
+          <button
+  key={tab}
+  onClick={() => setActiveFilter(tab)}
+  className={`px-2 py-2 whitespace-nowrap flex-shrink-0 rounded-lg text-xs font-semibold border transition-all ${
+    activeFilter === tab
+      ? "bg-[#E25A45] text-white border-[#E25A45]"
+      : "bg-white text-slate-600 border-slate-200"
+  }`}
+>
+  {tab}
+</button>
         ))}
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 border-b border-slate-100">
-              <tr>
-                <th className="px-6 py-4 font-bold text-slate-700">Meeting ID</th>
-                <th className="px-6 py-4 font-bold text-slate-700">Visitor</th>
-                <th className="px-6 py-4 font-bold text-slate-700">Host</th>
-                <th className="px-6 py-4 font-bold text-slate-700">Time In</th>
-                <th className="px-6 py-4 font-bold text-slate-700">Time Out</th>
-                <th className="px-6 py-4 font-bold text-slate-700 text-center">Status</th>
-                <th className="px-6 py-4 font-bold text-slate-700 text-center">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-50">
-              {filteredMeetings.map((meeting) => (
-                <tr key={meeting.id} className="hover:bg-slate-50/50 transition-colors">
-                  <td className="px-6 py-4 font-bold text-[#E25A45]">{formatMeetingId(meeting.id)}</td>
-                  <td className="px-6 py-4 font-medium">{meeting.visitorName}</td>
-                  <td className="px-6 py-4 font-medium">{meeting.whomToMeet}</td>
-                  <td className="px-6 py-4 text-emerald-600 font-bold">{meeting.timeIn || "--:--"}</td>
-                  <td className="px-6 py-4 text-amber-600 font-bold">{meeting.timeOut || "--:--"}</td>
-                  <td className="px-6 py-4 text-center">
-                    <span className={`px-3 py-1 rounded-full text-[10px] font-bold border ${getStatusStyles(meeting.status || "Pending")}`}>
-                      {meeting.status || "Pending"}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex justify-center gap-2">
-                      <button onClick={() => handleEditClick(meeting)} className="p-2 text-slate-400 hover:text-amber-500 hover:bg-amber-50 rounded-lg transition-all"><FaEdit/></button>
-                      <button onClick={() => handleDelete(meeting)} className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"><FaTrashAlt/></button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+     {/* -------- DESKTOP TABLE (HIDDEN ON MOBILE) -------- */}
+<div className="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+  <div className="overflow-x-auto">
+    <table className="w-full text-left text-sm">
+      <thead className="bg-slate-50 border-b border-slate-100">
+        <tr>
+          <th className="px-6 py-4 font-bold text-slate-700">Meeting ID</th>
+          <th className="px-6 py-4 font-bold text-slate-700">Visitor</th>
+          <th className="px-6 py-4 font-bold text-slate-700">Host</th>
+          <th className="px-6 py-4 font-bold text-slate-700">Time In</th>
+          <th className="px-6 py-4 font-bold text-slate-700">Time Out</th>
+          <th className="px-6 py-4 font-bold text-slate-700 text-center">Status</th>
+          <th className="px-6 py-4 font-bold text-slate-700 text-center">Actions</th>
+        </tr>
+      </thead>
+
+      <tbody className="divide-y divide-slate-50">
+        {filteredMeetings.map((meeting) => (
+          <tr key={meeting.id} className="hover:bg-slate-50/50 transition-colors">
+            <td className="px-6 py-4 font-bold text-[#E25A45]">
+              {formatMeetingId(meeting.id)}
+            </td>
+            <td className="px-6 py-4 font-medium">{meeting.visitorName}</td>
+            <td className="px-6 py-4 font-medium">{meeting.whomToMeet}</td>
+            <td className="px-6 py-4 text-emerald-600 font-bold">{meeting.timeIn || "--:--"}</td>
+            <td className="px-6 py-4 text-amber-600 font-bold">{meeting.timeOut || "--:--"}</td>
+            <td className="px-6 py-4 text-center">
+              <span className={`px-3 py-1 rounded-full text-[10px] font-bold border ${getStatusStyles(meeting.status || "Pending")}`}>
+                {meeting.status || "Pending"}
+              </span>
+            </td>
+            <td className="px-6 py-4">
+              <div className="flex justify-center gap-2">
+                <button onClick={() => handleEditClick(meeting)}
+                  className="p-2 text-slate-400 hover:text-amber-500 hover:bg-amber-50 rounded-lg">
+                  <FaEdit/>
+                </button>
+
+                <button onClick={() => handleDelete(meeting)}
+                  className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg">
+                  <FaTrashAlt/>
+                </button>
+              </div>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+
+{/* -------- MOBILE CARD VIEW (FIXED) -------- */}
+<div className="block md:hidden space-y-4 px-2">
+  {filteredMeetings.map((meeting) => (
+    <div 
+      key={meeting.id} 
+      className="w-full bg-white p-3 rounded-xl border border-slate-100 shadow-sm space-y-3 overflow-hidden"
+    >
+
+      {/* HEADER */}
+      <div className="flex justify-between items-start gap-2">
+        
+        <div className="flex items-center gap-2 min-w-0">
+          
+          {/* PROFILE */}
+          <div className="w-10 h-10 flex-shrink-0 rounded-lg overflow-hidden border bg-slate-50 flex items-center justify-center">
+            {meeting.visitorPhoto ? (
+              <img src={meeting.visitorPhoto} className="w-full h-full object-cover"/>
+            ) : (
+              <span className="text-sm font-bold text-[#E25A45]">
+                {meeting.visitorName?.charAt(0)?.toUpperCase()}
+              </span>
+            )}
+          </div>
+
+          {/* NAME + ID */}
+          <div className="min-w-0">
+            <h3 className="font-bold text-sm text-slate-800 truncate">
+              {meeting.visitorName}
+            </h3>
+            <p className="text-[10px] font-bold text-[#E25A45]">
+              {formatMeetingId(meeting.id)}
+            </p>
+          </div>
+        </div>
+
+        {/* STATUS */}
+        <span className={`px-2 py-0.5 rounded-md text-[9px] font-bold border whitespace-nowrap ${getStatusStyles(meeting.status)}`}>
+          {meeting.status || "Pending"}
+        </span>
+      </div>
+
+      {/* DETAILS */}
+      <div className="grid grid-cols-2 gap-2 border-t pt-2 text-[11px]">
+
+        <div className="min-w-0">
+          <p className="text-[9px] text-slate-400 font-bold">Host</p>
+          <p className="font-semibold text-slate-700 truncate">
+            {meeting.whomToMeet}
+          </p>
+        </div>
+
+        <div>
+          <p className="text-[9px] text-slate-400 font-bold">Date</p>
+          <p className="font-semibold text-slate-700">
+            {meeting.date || "N/A"}
+          </p>
+        </div>
+
+        <div>
+          <p className="text-[9px] text-slate-400 font-bold">In</p>
+          <p className="font-bold text-emerald-600">
+            {meeting.timeIn || "--:--"}
+          </p>
+        </div>
+
+        <div>
+          <p className="text-[9px] text-slate-400 font-bold">Out</p>
+          <p className="font-bold text-amber-600">
+            {meeting.timeOut || "--:--"}
+          </p>
         </div>
       </div>
 
+      {/* ACTIONS */}
+      <div className="flex gap-2 pt-1">
+        <button 
+          onClick={() => handleEditClick(meeting)}
+          className="flex-1 py-2 bg-amber-50 text-amber-600 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1"
+        >
+          <FaEdit /> Edit
+        </button>
+
+        <button 
+          onClick={() => handleDelete(meeting)}
+          className="flex-1 py-2 bg-red-50 text-red-600 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1"
+        >
+          <FaTrashAlt /> Delete
+        </button>
+      </div>
+
+    </div>
+  ))}
+</div>
+
       {showEditModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
-          <div className="bg-white w-full max-w-4xl max-h-[90vh] rounded-[2.5rem] shadow-2xl overflow-y-auto p-8 border border-slate-100">
+          <div className="bg-white w-full max-w-4xl max-h-[90vh] rounded-[2.5rem] shadow-2xl overflow-y-auto no-scrollbar p-8 border border-slate-100">
             <div className="flex items-center justify-between mb-8">
               <h2 className="text-2xl font-bold text-slate-800">Edit Appointment <span className="text-[#E25A45]">{formatMeetingId(editingMeeting.id)}</span></h2>
               <button onClick={() => setShowEditModal(false)} className="p-2 hover:bg-slate-100 rounded-full text-slate-400"><FaTimes /></button>

@@ -22,15 +22,50 @@ const DashboardHome = () => {
     fetchDashboardData();
   }, []);
 
-  const getPurposeStats = () => {
-    if (visitors.length === 0) return [];
-    const purposes = ["Course Inquiry", "Job Discussion", "Client Visit", "Interview"];
-    return purposes.map((label) => {
-      const count = visitors.filter(v => v.purpose === label).length;
-      const percentage = Math.round((count / visitors.length) * 100) || 0;
-      return { label, percentage };
-    });
-  };
+  const normalizePurpose = (purpose) => {
+  if (!purpose) return "Other";
+
+  if (purpose.toLowerCase().includes("interview")) return "Interview";
+  if (purpose.toLowerCase().includes("business")) return "Business Meeting";
+  if (purpose.toLowerCase().includes("course")) return "Course Inquiry";
+  if (purpose.toLowerCase().includes("job")) return "Job Discussion";
+  if (purpose.toLowerCase().includes("client")) return "Client Visit";
+
+  return "Other";
+};
+
+const getPurposeStats = () => {
+  if (visitors.length === 0) return [];
+
+  const purposes = [
+    "Business Meeting",
+    "Course Inquiry",
+    "Job Discussion",
+    "Client Visit",
+    "Interview"
+  ];
+
+  const normalizedVisitors = visitors.map(v => normalizePurpose(v.purpose));
+
+  let totalPercentage = 0;
+
+  const result = purposes.map((label, index) => {
+    const count = normalizedVisitors.filter(p => p === label).length;
+
+    let percentage = Math.round((count / visitors.length) * 100);
+
+    // For last item → fix remaining %
+    if (index === purposes.length - 1) {
+      percentage = 100 - totalPercentage;
+    } else {
+      totalPercentage += percentage;
+    }
+
+    return { label, percentage };
+  });
+
+  return result;
+};
 
   const stats = [
     { label: "Approved", count: visitors.filter(v => v.status === "Approved").length, icon: <FaCheckCircle />, color: "text-emerald-600", bg: "bg-emerald-50/50", border: "border-emerald-100" },

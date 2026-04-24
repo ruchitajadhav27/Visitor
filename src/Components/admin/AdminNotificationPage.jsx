@@ -61,37 +61,49 @@ useEffect(() => {
   };
 
   return (
-    <div className="w-full bg-slate-50 min-h-full" style={{ fontFamily: "'Montserrat', sans-serif" }}>
-      <div className="max-w-5xl"> 
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <button 
-              onClick={() => setActiveTab("dashboard")} 
-              className="p-2 hover:bg-white rounded-xl shadow-sm border border-slate-100 transition-all text-slate-600 bg-white hover:text-[#E25A45]"
-            >
-              <FaArrowLeft size={16} />
-            </button>
-            <div>
-              <h1 className="text-2xl font-bold text-[#0F172A]">Notifications</h1>
-              <p className="text-xs text-slate-400 font-medium">System-wide logs and visitor activity updates</p>
-            </div>
+  <div className="w-full bg-slate-50 min-h-full px-3 md:px-0" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+    
+    <div className="max-w-5xl mx-auto">
+
+      {/* HEADER */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-3">
+        <div className="flex items-center gap-3">
+          <button 
+            onClick={() => setActiveTab("dashboard")} 
+            className="p-2 hover:bg-white rounded-xl shadow-sm border border-slate-100 transition-all text-slate-600 bg-white hover:text-[#E25A45]"
+          >
+            <FaArrowLeft size={16} />
+          </button>
+          <div>
+            <h1 className="text-xl md:text-2xl font-bold text-[#0F172A]">Notifications</h1>
+            <p className="text-[10px] md:text-xs text-slate-400 font-medium">
+              System-wide logs and visitor activity updates
+            </p>
           </div>
-          {notifications.length > 0 && (
-            <button onClick={clearAll} className="flex items-center gap-2 px-4 py-2 bg-white border border-red-100 text-red-600 rounded-xl text-sm font-bold hover:bg-red-600 hover:text-white transition-all shadow-sm">
-              <FaTrash size={12} /> Clear All
-            </button>
-          )}
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-          {notifications.length === 0 ? (
-            <div className="py-24 text-center flex flex-col items-center justify-center gap-4">
-              <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center text-slate-300">
-                <FaBellSlash size={32} />
-              </div>
-              <p className="text-slate-900 font-bold">No new activity</p>
-            </div>
-          ) : (
+        {notifications.length > 0 && (
+          <button 
+            onClick={clearAll} 
+            className="flex items-center justify-center gap-2 px-3 py-2 md:px-4 md:py-2 bg-white border border-red-100 text-red-600 rounded-xl text-xs md:text-sm font-bold hover:bg-red-600 hover:text-white transition-all shadow-sm"
+          >
+            <FaTrash size={12} /> Clear All
+          </button>
+        )}
+      </div>
+
+      {/* EMPTY STATE */}
+      {notifications.length === 0 ? (
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 py-20 text-center flex flex-col items-center gap-4">
+          <div className="w-16 h-16 md:w-20 md:h-20 bg-slate-50 rounded-full flex items-center justify-center text-slate-300">
+            <FaBellSlash size={28} />
+          </div>
+          <p className="text-slate-900 font-bold text-sm md:text-base">No new activity</p>
+        </div>
+      ) : (
+        <>
+          {/* ---------------- DESKTOP VIEW ---------------- */}
+          <div className="hidden md:block bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
             <div className="divide-y divide-slate-50">
               {notifications.map((n) => {
                 const theme = getNotificationTheme(n);
@@ -101,11 +113,11 @@ useEffect(() => {
                       <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm ${theme.bgCol} ${theme.textCol.replace('700', '600')}`}>
                         {theme.icon}
                       </div>
+
                       <div>
                         <h4 className={`text-sm font-bold mb-1 ${theme.textCol}`}>{theme.title}</h4>
                         <p className="text-slate-600 text-sm leading-relaxed max-w-2xl">{n.message}</p>
-                        
-                        {/* Purpose and Schedule on the same line */}
+
                         {(n.purpose || n.dateTime) && (
                           <div className="flex items-center gap-3 mt-1.5 flex-wrap">
                             {n.purpose && (
@@ -122,24 +134,91 @@ useEffect(() => {
                             )}
                           </div>
                         )}
-                        
+
                         <div className="mt-2 text-[10px] text-slate-400 font-bold uppercase tracking-widest">
                           Received at {n.receivedAt}
                         </div>
                       </div>
                     </div>
-                    <button onClick={() => deleteOne(n.id)} className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all md:opacity-0 group-hover:opacity-100">
+
+                    <button 
+                      onClick={() => deleteOne(n.id)} 
+                      className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all md:opacity-0 group-hover:opacity-100"
+                    >
                       <FaTrash size={14} />
                     </button>
                   </div>
                 );
               })}
             </div>
-          )}
-        </div>
-      </div>
+          </div>
+
+          {/* ---------------- MOBILE CARD VIEW ---------------- */}
+          <div className="md:hidden space-y-3">
+            {notifications.map((n) => {
+              const theme = getNotificationTheme(n);
+
+              return (
+                <div key={n.id} className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm space-y-3">
+
+                  {/* TOP WITH TITLE INLINE */}
+<div className="flex justify-between items-center">
+
+  {/* ICON + TITLE */}
+  <div className="flex items-center gap-2 min-w-0">
+    <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${theme.bgCol} ${theme.textCol}`}>
+      {theme.icon}
     </div>
-  );
+
+    <h4 className={`text-sm font-bold ${theme.textCol} truncate`}>
+      {theme.title}
+    </h4>
+  </div>
+
+  {/* DELETE BUTTON */}
+  <button 
+    onClick={() => deleteOne(n.id)}
+    className="p-1 text-slate-400 hover:text-red-500 flex-shrink-0"
+  >
+    <FaTrash size={12} />
+  </button>
+</div>
+
+{/* CONTENT */}
+<div>
+  <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+    {n.message}
+  </p>
+
+                    {(n.purpose || n.dateTime) && (
+                      <div className="flex flex-wrap items-center gap-2 mt-2">
+                        {n.purpose && (
+                          <span className="text-[10px] font-bold text-slate-500 italic">
+                            {n.purpose}
+                          </span>
+                        )}
+                        {n.dateTime && (
+                          <span className="flex items-center gap-1 text-[10px] text-slate-500">
+                            <FaClock size={10} />
+                            {n.dateTime}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="text-[9px] text-slate-400 font-bold mt-2">
+                      {n.receivedAt}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
+  </div>
+);
 };
 
 export default AdminNotificationPage;
