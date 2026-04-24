@@ -34,7 +34,7 @@ export default function Splash({ onGetStarted }) {
       }`}>
         
         {/* LOGO */}
-        <div className={`relative w-32 h-32 sm:w-40 sm:h-40 md:w-50 md:h-50 transition-all duration-[1500ms] ${
+        <div className={`relative w-35 h-35 sm:w-40 sm:h-40 md:w-50 md:h-50 transition-all duration-[1500ms] ${
           stage === 'white' ? 'opacity-0' : 'opacity-100'
         }`}>
           <img 
@@ -49,7 +49,7 @@ export default function Splash({ onGetStarted }) {
         </div>
 
         {/* TEXT */}
-        <div className={`mt-2 transition-opacity duration-[1000ms] ${
+        <div className={`mt-0 transition-opacity duration-[1000ms] ${
           stage === 'static-gradient' ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}>
           <h1 className="text-5xl sm:text-6xl md:text-8xl font-bold text-white tracking-tight">
@@ -77,7 +77,7 @@ export default function Splash({ onGetStarted }) {
         <button
           onClick={onGetStarted}
           className="
-            mt-28 sm:mt-30 md:mt-20  
+            mt-30 sm:mt-30 md:mt-20  
             bg-[#E25A45] hover:bg-[#d14d3a] active:scale-95 text-white w-full 
             max-w-[280px] sm:max-w-[300px] md:max-w-[350px] py-3.5 md:py-4.5 rounded-2xl font-bold text-lg md:text-xl transition-all shadow-xl
           "
