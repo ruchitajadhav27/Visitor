@@ -82,9 +82,19 @@ const Header = ({ setActiveTab, onMenuClick }) => {
   return (
     <header className="fixed top-0 right-0 left-0 md:left-64 h-20 bg-white border-b border-slate-100 z-40 flex items-center justify-between px-4 md:px-8 shadow-sm">
       
+      {/* CSS to hide scrollbar */}
+      <style>{`
+        .hide-scrollbar::-webkit-scrollbar {
+          display: none;
+        }
+        .hide-scrollbar {
+          -ms-overflow-style: none;  /* IE and Edge */
+          scrollbar-width: none;  /* Firefox */
+        }
+      `}</style>
+
       {/* LEFT SECTION: Hamburger + Title */}
       <div className="flex items-center gap-3">
-        {/* Mobile Hamburger Button */}
         <button 
           onClick={onMenuClick}
           className="md:hidden w-10 h-10 flex items-center justify-center bg-slate-800 text-white rounded-xl shadow-md"
@@ -92,8 +102,8 @@ const Header = ({ setActiveTab, onMenuClick }) => {
           <FaBars size={18} />
         </button>
 
-        <h1 className="text-[#0F172A] font-bold text-base md:text-2xl tracking-tight leading-tight">
-          <span className="hidden sm:inline">Visitor <span className="text-[#E25A45]">Integrated</span> Management</span>
+        <h1 className="text-[#0F172A] font-bold text-sm sm:text-lg md:text-2xl tracking-tight leading-tight">
+          <span className="hidden sm:inline">Visitor <span className="text-[#E25A45]">Integrated</span> Management System</span>
           <span className="sm:hidden">VIMS <span className="text-[#E25A45]">Admin</span></span>
         </h1>
       </div>
@@ -124,7 +134,8 @@ const Header = ({ setActiveTab, onMenuClick }) => {
                 )}
               </div>
               
-              <div className="max-h-[350px] overflow-y-auto scrollbar-hide">
+              {/* Added hide-scrollbar class here */}
+              <div className="max-h-[350px] overflow-y-auto hide-scrollbar">
                 {notifications.length === 0 ? (
                   <div className="p-8 text-center text-slate-400 text-sm italic">No history found</div>
                 ) : (

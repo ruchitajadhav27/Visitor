@@ -28,15 +28,15 @@ const Sidebar = ({ activeTab, setActiveTab, onLogout, isOpen, setIsOpen }) => {
           <FaTimes size={16} />
         </button>
 
-        <div className="p-8 mt-4 flex items-center justify-center border-b border-white/5 bg-black/10">
-          <div className="flex items-center gap-0">
-            <img src={logo2} alt="Logo" className="w-12 h-12 object-contain" />
-            <span className="text-3xl font-black tracking-tighter flex items-center">
-              <span className="text-white ml-[-2px]">eet</span>
-              <span className="text-white ml-2">In</span>
-            </span>
-          </div>
-        </div>
+         <div className="p-8 flex items-center justify-center border-b border-white/5 bg-black/10">
+                <div className="flex items-center gap-0">
+                  <img src={logo2} alt="Logo" className="w-14 h-14 object-contain" />
+                  <span className="text-4xl font-black tracking-tighter">
+                    <span className="text-white ml-[-2px]">eet</span>
+                    <span className="text-white ml-2">In</span>
+                  </span>
+                </div>
+              </div>
 
         <nav className="flex-1 px-4 py-8 space-y-3 overflow-y-auto">
           {menus.map((menu) => (

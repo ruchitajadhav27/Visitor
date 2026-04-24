@@ -1,10 +1,13 @@
 import React, { useState, useEffect, useRef } from "react";
-import { FaBell, FaUserCircle, FaCheckCircle, FaTimesCircle, FaArrowRight, FaExclamationTriangle } from "react-icons/fa";
+import { 
+  FaBell, FaUserCircle, FaCheckCircle, FaTimesCircle, 
+  FaArrowRight, FaExclamationTriangle, FaBars 
+} from "react-icons/fa";
 import SockJS from "sockjs-client";
 import Stomp from "stompjs";
 import { useNavigate } from "react-router-dom";
 
-const Header = ({ setActiveTab }) => {
+const Header = ({ setActiveTab, onMenuClick }) => {
   const userEmail = localStorage.getItem("userEmail");
   const navigate = useNavigate();
   
@@ -88,47 +91,60 @@ const Header = ({ setActiveTab }) => {
   const unreadCount = notifications.filter(n => !n.isRead).length;
 
   return (
-    <header className="fixed top-0 right-0 left-0 md:left-64 h-20 bg-white border-b border-slate-100 z-40 flex items-center justify-between px-8 shadow-sm" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+    <header className="fixed top-0 right-0 left-0 md:left-64 h-20 bg-white border-b border-slate-100 z-40 flex items-center justify-between px-4 md:px-8 shadow-sm" style={{ fontFamily: "'Montserrat', sans-serif" }}>
       <style>{`
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
       `}</style>
 
-      <div className="flex items-center">
-        <h1 className="text-[#0F172A] font-bold text-lg md:text-2xl tracking-tight">
-          Visitor <span className="text-[#E25A45]">Integrated</span> Management System
+      {/* LEFT SECTION: Hamburger + Responsive Title */}
+      <div className="flex items-center gap-3">
+        {/* Mobile Hamburger - Only visible on small screens */}
+        <button 
+          onClick={onMenuClick}
+          className="md:hidden w-10 h-10 flex items-center justify-center bg-slate-800 text-white rounded-xl shadow-md active:scale-95 transition-transform"
+        >
+          <FaBars size={18} />
+        </button>
+
+        <h1 className="text-[#0F172A] font-bold text-sm sm:text-lg md:text-2xl tracking-tight leading-tight">
+          <span className="hidden lg:inline">Visitor <span className="text-[#E25A45]">Integrated</span> Management System</span>
+          <span className="lg:hidden">VIMS <span className="text-[#E25A45]">Portal</span></span>
         </h1>
       </div>
 
-      <div className="flex items-center gap-4">
+      {/* RIGHT SECTION: Notifications + Profile */}
+      <div className="flex items-center gap-2 md:gap-4">
+        
+        {/* Notifications */}
         <div className="relative" ref={dropdownRef}>
           <button 
             onClick={handleToggleDropdown}
-            className="relative w-10 h-10 flex items-center justify-center bg-[#E25A45]/5 text-[#E25A45] rounded-xl transition-all duration-300 group hover:bg-[#E25A45] hover:text-white"
+            className="relative w-9 h-9 md:w-10 md:h-10 flex items-center justify-center bg-[#E25A45]/5 text-[#E25A45] rounded-xl transition-all duration-300 group hover:bg-[#E25A45] hover:text-white"
           >
-            <FaBell className="text-lg transition-transform group-hover:rotate-12" />
+            <FaBell className="text-base md:text-lg transition-transform group-hover:rotate-12" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-5 h-5 bg-[#E25A45] border-2 border-white rounded-full flex items-center justify-center text-[10px] text-white font-bold animate-bounce">
+              <span className="absolute -top-1 -right-1 w-4 h-4 md:w-5 md:h-5 bg-[#E25A45] border-2 border-white rounded-full flex items-center justify-center text-[8px] md:text-[10px] text-white font-bold animate-bounce">
                 {unreadCount}
               </span>
             )}
           </button>
 
           {showDropdown && (
-            <div className="absolute right-0 mt-3 w-80 bg-white border border-slate-100 shadow-2xl rounded-2xl overflow-hidden z-50 animate-fadeIn flex flex-col">
+            /* responsive right positioning: -50px for mobile, 0 for desktop */
+            <div className="absolute right-[-50px] md:right-0 mt-3 w-[280px] sm:w-80 bg-white border border-slate-100 shadow-2xl rounded-2xl overflow-hidden z-50 flex flex-col animate-in fade-in slide-in-from-top-2">
               <div className="p-4 border-b border-slate-50 flex justify-between items-center bg-slate-50/50">
-                <span className="font-bold text-[#0F172A] text-sm">My Notifications</span>
+                <span className="font-bold text-[#0F172A] text-sm">Notifications</span>
                 {notifications.length > 0 && (
                   <button onClick={clearNotifications} className="text-[10px] uppercase font-bold text-[#E25A45] hover:underline">Clear All</button>
                 )}
               </div>
               
-              <div className="max-h-[350px] overflow-y-auto no-scrollbar flex-grow">
+              <div className="max-h-[300px] md:max-h-[350px] overflow-y-auto no-scrollbar flex-grow">
                 {notifications.length === 0 ? (
                   <div className="p-8 text-center text-slate-400 text-sm italic">No updates yet</div>
                 ) : (
                   notifications.map((n) => {
-                    // Logic defined INSIDE the map
                     const isSuccess = n.status === 'Approved' || n.status === 'Visited';
                     const isWarning = n.status === 'Not Visited';
                     const isDanger = n.status === 'Declined';
@@ -148,8 +164,8 @@ const Header = ({ setActiveTab }) => {
                             {isWarning && <FaExclamationTriangle size={14} />}
                             {isDanger && <FaTimesCircle size={14} />}
                           </div>
-                          <div className="flex-1">
-                            <p className={`text-xs leading-tight ${!n.isRead ? 'font-bold text-[#0F172A]' : 'font-medium text-slate-600'}`}>
+                          <div className="flex-1 min-w-0">
+                            <p className={`text-xs leading-tight break-words ${!n.isRead ? 'font-bold text-[#0F172A]' : 'font-medium text-slate-600'}`}>
                               {n.message}
                             </p>
                             <div className="flex justify-between items-center mt-2">
@@ -168,25 +184,26 @@ const Header = ({ setActiveTab }) => {
                 <button 
                   onClick={() => {
                     setShowDropdown(false);
-                    setActiveTab("notifications");
+                    setActiveTab("history");
                   }}
                   className="flex items-center justify-center gap-2 w-full text-xs font-bold text-[#0F172A]/70 hover:text-[#E25A45] transition-colors"
                 >
-                  View All Notifications <FaArrowRight size={10} />
+                  View History <FaArrowRight size={10} />
                 </button>
               </div>
             </div>
           )}
         </div>
 
-        <div className="flex items-center gap-3 pl-4 border-l border-slate-100">
-          <div className="hidden md:flex flex-col items-end">
-            <span className="text-sm font-bold text-[#0F172A]">User Portal</span>
-            <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">Verified Visitor</span>
+        {/* Profile Section */}
+        <div className="flex items-center gap-2 md:gap-3 pl-2 md:pl-4 border-l border-slate-100">
+          <div className="hidden sm:flex flex-col items-end">
+            <span className="text-[12px] md:text-sm font-bold text-[#0F172A]">User Portal</span>
+            <span className="text-[9px] md:text-[10px] font-medium text-slate-400 uppercase tracking-wider line-clamp-1">Verified Visitor</span>
           </div>
-          <div className="relative w-10 h-10 rounded-xl bg-[#0F172A] flex items-center justify-center shadow-md">
-            <FaUserCircle className="text-2xl text-white" />
-            <div className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full border-2 border-white"></div>
+          <div className="relative w-9 h-9 md:w-10 md:h-10 rounded-xl bg-[#0F172A] flex items-center justify-center shadow-md flex-shrink-0">
+            <FaUserCircle className="text-xl md:text-2xl text-white" />
+            <div className="absolute -top-1 -right-1 w-2.5 h-2.5 md:w-3 md:h-3 bg-emerald-500 rounded-full border-2 border-white"></div>
           </div>
         </div>
       </div>
