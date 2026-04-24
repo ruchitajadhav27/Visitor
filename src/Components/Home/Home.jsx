@@ -1,21 +1,26 @@
 import React, { useState } from "react";
 import { Users, ArrowRight, ShieldCheck, CheckCircle, Lock, Search, FileText } from "lucide-react";
-// Jar Header folder chya baher asel tr ../ vapra, jar same folder madhe asel tr ./ vapra
-import Header from "../Header/Header"; 
 
 const HeroSection = () => {
   return (
-    <section id="about" className="relative w-full bg-white pt-40 pb-20 px-25 flex flex-col md:flex-row items-center justify-between overflow-hidden">
-      <div className="absolute right-0 top-0 w-[55%] h-full bg-[#EAF2FF] -z-10" style={{ borderTopLeftRadius: "300px", borderBottomLeftRadius: "300px" }}></div>
-      <div className="md:w-1/2 space-y-8 z-10">
-        <h1 className="text-7xl font-bold leading-[1.1] text-gray-900">We help people to <br /> get appointment <br /> in online</h1>
-        <p className="text-gray-600 text-lg leading-relaxed max-w-xl font-medium">Loom Media provides innovative solutions to improve your branding and public relations. We offer businesses innovative solutions that deliver the right type of audience to you in the most effective strategies possible. WE strive to develop a community around your bussiness,polishing your barnding,and improving your public relations.</p>
+    <section id="about" className="relative w-full bg-white pt-12 md:pt-20 pb-2 md:pb-10 px-6 md:px-12 lg:px-24 flex flex-col md:flex-row items-center justify-between overflow-hidden">
+      {/* Background Shape - Adjusted for mobile */}
+      <div className="absolute right-0 top-0 w-full md:w-[55%] h-[50%] md:h-full bg-[#EAF2FF] -z-10 rounded-b-[100px] md:rounded-b-none md:rounded-l-[300px]"></div>
+      
+      <div className="w-full md:w-1/2 space-y-6 md:space-y-8 z-10 text-center md:text-left">
+        <h1 className="text-4xl sm:text-5xl md:text-7xl font-bold leading-[1.2] md:leading-[1.1] text-gray-900">
+          We help people to <br className="hidden md:block" /> get appointment <br className="hidden md:block" /> online
+        </h1>
+        <p className="text-gray-600 text-base md:text-lg leading-relaxed max-w-xl font-medium mx-auto md:mx-0">
+          Loom Media provides innovative solutions to improve your branding and public relations. We strive to develop a community around your business, polishing your branding, and improving your public relations.
+        </p>
       </div>
-      <div className="md:w-1/2 relative flex justify-end items-center mt-12 md:mt-0 z-10">
+
+      <div className="w-full md:w-1/2 relative flex justify-center md:justify-end items-center mt-10 md:mt-0 z-10">
         <img 
           src="https://static.vecteezy.com/system/resources/previews/050/980/818/non_2x/3d-young-man-working-on-laptop-while-login-on-website-illustration-png.png"
           alt="3D Character" 
-          className="w-full h-auto max-w-[500px] drop-shadow-2xl"
+          className="w-full h-auto max-w-[320px] sm:max-w-[400px] md:max-w-[500px] drop-shadow-2xl animate-float"
         />
       </div>
     </section>
@@ -33,22 +38,24 @@ const AboutDetectiveSection = () => {
   ];
 
   return (
-    <section id="service" className="w-full bg-white py-20 px-25 overflow-hidden">
-      <div className="w-full grid lg:grid-cols-2 gap-16 items-center">
-        <div className="space-y-6">
-          <h4 className="text-4xl font-bold text-gray-400">Service</h4>
-          <h2 className="text-6xl font-bold text-gray-900 leading-tight">Universal Detective</h2>
-          <p className="text-lg text-gray-600 leading-relaxed font-medium">Professional ecosystem bridging the gap between education and employment. Loom Media provides innovative solutions to improve your branding and public relations. We offer businesses innovative solutions that deliver the right type of audience to you in the most effective strategies possible.</p>
+    <section id="service" className="w-full bg-white py-6 md:py-10 px-6 md:px-12 lg:px-24 overflow-hidden">
+      <div className="w-full grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+        <div className="space-y-4 md:space-y-6 text-center lg:text-left">
+          <h4 className="text-6xl md:text-8xl font-bold text-gray-400">Service</h4>
+          <h2 className="text-4xl md:text-6xl font-bold text-gray-900 leading-tight">Universal Detective</h2>
+          <p className="text-base md:text-lg text-gray-600 leading-relaxed font-medium">Professional ecosystem bridging the gap between education and employment. Loom Media provides innovative solutions to improve your branding and public relations.</p>
         </div>
-        <div className="relative h-[500px] overflow-hidden group">
-          <div className="space-y-6 animate-vertical-scroll hover:pause-scroll">
+        
+        {/* Scrollable container height adjusted for mobile */}
+        <div className="relative h-[400px] md:h-[500px] overflow-hidden group">
+          <div className="space-y-4 md:space-y-6 animate-vertical-scroll hover:pause-scroll">
             {[...allFeatures, ...allFeatures].map((item, index) => (
-              <div key={index} className="bg-orange-500 rounded-[30px] p-8 text-white shadow-xl">
-                <div className="flex items-start gap-6">
-                  <div className="bg-white p-3 rounded-2xl">{item.icon}</div>
+              <div key={index} className="bg-orange-500 rounded-[24px] md:rounded-[30px] p-6 md:p-8 text-white shadow-xl">
+                <div className="flex items-start gap-4 md:gap-6">
+                  <div className="bg-white p-3 rounded-2xl shrink-0">{item.icon}</div>
                   <div>
-                    <h3 className="text-xl font-bold mb-2">{item.title}</h3>
-                    <p className="text-orange-50 text-sm">{item.desc}</p>
+                    <h3 className="text-lg md:text-xl font-bold mb-1 md:mb-2">{item.title}</h3>
+                    <p className="text-orange-50 text-xs md:text-sm">{item.desc}</p>
                   </div>
                 </div>
               </div>
@@ -56,7 +63,13 @@ const AboutDetectiveSection = () => {
           </div>
         </div>
       </div>
-      <style >{` @keyframes vertical-scroll { 0% { transform: translateY(0); } 100% { transform: translateY(-50%); } } .animate-vertical-scroll { animation: vertical-scroll 25s linear infinite; } .pause-scroll:hover { animation-play-state: paused; } `}</style>
+      <style>{` 
+        @keyframes vertical-scroll { 0% { transform: translateY(0); } 100% { transform: translateY(-50%); } } 
+        .animate-vertical-scroll { animation: vertical-scroll 25s linear infinite; } 
+        .pause-scroll:hover { animation-play-state: paused; } 
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+        .animate-float { animation: float 4s ease-in-out infinite; }
+      `}</style>
     </section>
   );
 };
@@ -71,38 +84,71 @@ const CourseCardsSection = () => {
   ];
 
   return (
-    <section className="w-full bg-white py-20 overflow-hidden">
-      <div className="px-25 mb-12">
-        <h2 className="text-4xl font-bold text-gray-900 text-center">Featured Courses</h2>
+    <section className="w-full bg-white py-16 md:py-20 overflow-hidden">
+      <div className="px-6 md:px-24 mb-10 md:mb-12">
+        <h2 className="text-3xl md:text-4xl font-bold text-gray-900 text-center">Featured Courses</h2>
       </div>
-      <div className="relative w-full overflow-x-hidden overflow-y-hidden no-scrollbar">
-        <div className="flex animate-horizontal-scroll hover:pause-scroll gap-6 px-25">
+
+      <div className="relative w-full overflow-x-auto no-scrollbar">
+        <div className="flex animate-horizontal-scroll hover:pause-scroll gap-4 md:gap-6 px-6 md:px-24 w-max">
           {[...courses, ...courses].map((course, index) => (
             <a 
               href={course.videoUrl} 
               target="_blank" 
               rel="noopener noreferrer" 
               key={index} 
-              className="flex-shrink-0 w-[380px] h-[520px] bg-black rounded-xl overflow-hidden shadow-2xl flex flex-col transition-transform hover:scale-105 cursor-pointer decoration-transparent"
+              /* ADDED 'overflow-hidden' and 'no-scrollbar' here */
+              className="flex-shrink-0 w-[280px] sm:w-[320px] md:w-[360px] h-[430px] md:h-[490px] bg-black rounded-xl overflow-hidden no-scrollbar shadow-2xl flex flex-col transition-transform hover:scale-105 cursor-pointer"
             >
-              <div className="h-80 bg-gray-200 relative">
-                <iframe src={`${course.videoUrl}embed`} className="w-full h-full border-none pointer-events-none"></iframe>
+              <div className="h-70 md:h-80 bg-gray-200 relative pointer-events-none overflow-hidden">
+                {/* ADDED 'scrolling="no"' and 'no-scrollbar' to the iframe */}
+                <iframe 
+                  src={`${course.videoUrl}embed`} 
+                  className="w-full h-full border-none no-scrollbar" 
+                  scrolling="no"
+                ></iframe>
               </div>
-              <div className="p-6 text-white flex flex-col flex-grow">
+              <div className="p-4 md:p-6 text-white flex flex-col flex-grow overflow-hidden">
                 <div className="flex justify-between text-[10px] text-gray-400"><span>{course.students}</span><span>{course.duration}</span></div>
-                <h3 className="text-lg font-bold mb-6">{course.title}</h3>
-                <div className="mt-auto pt-4 border-t border-gray-800 flex justify-between items-end"><span className="text-[10px] italic">{course.author}</span><span className="text-xl font-bold">{course.price}</span></div>
+                <h3 className="text-base md:text-lg font-bold mt-2 md:mt-0 mb-4 md:mb-6 line-clamp-2">{course.title}</h3>
+                <div className="mt-auto pt-4 border-t border-gray-800 flex justify-between items-end">
+                  <span className="text-[10px] italic">{course.author}</span>
+                  <span className="text-lg md:text-xl font-bold">{course.price}</span>
+                </div>
               </div>
             </a>
           ))}
         </div>
       </div>
+
       <style>{` 
-        @keyframes horizontal-scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } } 
-        .animate-horizontal-scroll { display: flex; width: max-content; animation: horizontal-scroll 30s linear infinite; } 
-        .pause-scroll:hover { animation-play-state: paused; } 
-        .no-scrollbar::-webkit-scrollbar { display: none !important; }
-        .no-scrollbar { -ms-overflow-style: none !important; scrollbar-width: none !important; }
+        @keyframes horizontal-scroll { 
+          0% { transform: translateX(0); } 
+          100% { transform: translateX(-50%); } 
+        } 
+        .animate-horizontal-scroll { 
+          animation: horizontal-scroll 30s linear infinite; 
+        } 
+        .pause-scroll:hover { 
+          animation-play-state: paused; 
+        } 
+
+        /* FORCE HIDE SCROLLBARS ON EVERYTHING WITH THIS CLASS */
+        .no-scrollbar::-webkit-scrollbar {
+          display: none !important;
+          width: 0 !important;
+          height: 0 !important;
+        }
+        .no-scrollbar {
+          -ms-overflow-style: none !important;
+          scrollbar-width: none !important;
+          overflow: hidden !important; /* Prevents internal scrolling */
+        }
+        
+        /* Specific Fix for iFrames */
+        iframe.no-scrollbar {
+          overflow: hidden !important;
+        }
       `}</style>
     </section>
   );
@@ -115,29 +161,25 @@ export default function Home() {
 
   return (
     <div className="min-h-screen w-full bg-white">
-      
-      
       <HeroSection />
-      
       <AboutDetectiveSection />
-
       <CourseCardsSection />
       
-      {/* Contact Section - Full Width px-25 as requested */}
-      <div id="contact" className="px-25 pb-20 pt-20">
-        <h2 className="text-center text-4xl font-bold mb-12 text-gray-900">Send us a message</h2>
-        <div className="space-y-8">
-          <div className="grid md:grid-cols-2 gap-8">
-            <input className="border-2 px-6 py-4 rounded-2xl w-full" name="firstName" placeholder="First Name" onChange={handleChange} />
-            <input className="border-2 px-6 py-4 rounded-2xl w-full" name="lastName" placeholder="Last Name" onChange={handleChange} />
+      {/* Contact Section */}
+      <div id="contact" className="px-6 md:px-12 lg:px-24 pb-16 md:pb-20 pt-10 md:pt-6">
+        <h2 className="text-center text-3xl md:text-4xl font-bold mb-8 md:mb-12 text-gray-900">Send us a message</h2>
+        <div className="max-w-4xl mx-auto space-y-4 md:space-y-8">
+          <div className="grid md:grid-cols-2 gap-4 md:gap-8">
+            <input className="border-2 px-5 py-3 md:px-6 md:py-4 rounded-xl md:rounded-2xl w-full outline-none focus:border-orange-500 transition-colors" name="firstName" placeholder="First Name" onChange={handleChange} />
+            <input className="border-2 px-5 py-3 md:px-6 md:py-4 rounded-xl md:rounded-2xl w-full outline-none focus:border-orange-500 transition-colors" name="lastName" placeholder="Last Name" onChange={handleChange} />
           </div>
-          <div className="grid md:grid-cols-2 gap-8">
-            <input className="border-2 px-6 py-4 rounded-2xl w-full" name="mobile" placeholder="Mobile" onChange={handleChange} />
-            <input className="border-2 px-6 py-4 rounded-2xl w-full" name="email" placeholder="Email" onChange={handleChange} />
+          <div className="grid md:grid-cols-2 gap-4 md:gap-8">
+            <input className="border-2 px-5 py-3 md:px-6 md:py-4 rounded-xl md:rounded-2xl w-full outline-none focus:border-orange-500 transition-colors" name="mobile" placeholder="Mobile" onChange={handleChange} />
+            <input className="border-2 px-5 py-3 md:px-6 md:py-4 rounded-xl md:rounded-2xl w-full outline-none focus:border-orange-500 transition-colors" name="email" placeholder="Email" onChange={handleChange} />
           </div>
-          <textarea className="w-full border-2 px-6 py-4 rounded-2xl" rows="5" name="message" placeholder="Message" onChange={handleChange}></textarea>
-          <div className="flex justify-center pt-6">
-            <button onClick={handleSubmit} className="bg-orange-500 text-white px-16 py-4 rounded-2xl text-xl font-bold flex items-center gap-4 hover:bg-orange-600 transition-all">
+          <textarea className="w-full border-2 px-5 py-3 md:px-6 md:py-4 rounded-xl md:rounded-2xl outline-none focus:border-orange-500 transition-colors" rows="5" name="message" placeholder="Message" onChange={handleChange}></textarea>
+          <div className="flex justify-center pt-4 md:pt-6">
+            <button onClick={handleSubmit} className="w-full md:w-auto bg-orange-500 text-white px-10 md:px-16 py-3 md:py-4 rounded-xl md:rounded-2xl text-lg md:text-xl font-bold flex items-center justify-center gap-4 hover:bg-orange-600 transition-all active:scale-95">
               Send <ArrowRight />
             </button>
           </div>
