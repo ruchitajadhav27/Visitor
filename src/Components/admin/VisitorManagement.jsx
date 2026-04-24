@@ -2,7 +2,8 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { 
   FaSearch, FaChevronLeft, FaChevronRight, FaEdit, 
-  FaTrashAlt, FaEye, FaTimes, FaUserCircle ,FaCheckCircle
+  FaTrashAlt, FaEye, FaTimes, FaUserCircle, FaCheckCircle,
+  FaUserTie, FaClock, FaIdBadge, FaCalendarAlt
 } from "react-icons/fa";
 
 const VisitorManagement = () => {
@@ -11,13 +12,10 @@ const VisitorManagement = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedVisitor, setSelectedVisitor] = useState(null); 
   const [showModal, setShowModal] = useState(false);
-  // Add these with your other state variables
-const [showEditModal, setShowEditModal] = useState(false);
-const [editData, setEditData] = useState({ id: "", status: "" });
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editData, setEditData] = useState({ id: "", status: "" });
 
-// Add this list of statuses allowed for editing
-const editableStatuses = ["Pending", "Approved", "On-Hold", "Declined", "Visited", "Not Visited"];
-
+  const editableStatuses = ["Pending", "Approved", "On-Hold", "Declined", "Visited", "Not Visited"];
   const statuses = ["All", "Pending", "Approved", "On-Hold", "Declined", "Visited", "Not Visited"];
 
   useEffect(() => {
@@ -32,9 +30,7 @@ const editableStatuses = ["Pending", "Approved", "On-Hold", "Declined", "Visited
     fetchData();
   }, []);
 
-  const formatVisitorId = (index) => {
-    return `VIS-${(index + 1).toString().padStart(3, '0')}`;
-  };
+  const formatVisitorId = (index) => `VIS-${(index + 1).toString().padStart(3, '0')}`;
 
   const filteredVisitors = visitors.filter((v, index) => {
     const matchesTab = activeFilter === "All" || v.status === activeFilter;
@@ -52,34 +48,23 @@ const editableStatuses = ["Pending", "Approved", "On-Hold", "Declined", "Visited
     switch (status) {
       case "Approved": return "bg-emerald-50 text-emerald-600 border-emerald-100";
       case "Pending": return "bg-amber-50 text-amber-600 border-amber-100";
-      case "Visited": return "bg-blue-50 text-blue-600 border-blue-100"; // New style
-      case "Not Visited": return "bg-slate-100 text-slate-600 border-slate-200"; // New style
+      case "Visited": return "bg-blue-50 text-blue-600 border-blue-100";
+      case "Not Visited": return "bg-slate-100 text-slate-600 border-slate-200";
       case "Declined": return "bg-red-50 text-red-600 border-red-100";
       default: return "bg-slate-50 text-slate-500 border-slate-100";
     }
   };
 
   const handleUpdateStatus = async () => {
-  try {
-    // 1. Call the Backend API
-    await axios.put(`http://localhost:8080/api/appointments/status/${editData.id}`, { 
-      status: editData.status 
-    });
-
-    // 2. Update the local table state dynamically (so Admin sees it immediately)
-    setVisitors(prevVisitors => 
-      prevVisitors.map(v => v.id === editData.id ? { ...v, status: editData.status } : v)
-    );
-
-    // 3. Close modal and notify
-    setShowEditModal(false);
-    alert(`Status updated to ${editData.status}`);
-    
-  } catch (error) {
-    console.error("Update failed:", error);
-    alert("Failed to update status in database.");
-  }
-};
+    try {
+      await axios.put(`http://localhost:8080/api/appointments/status/${editData.id}`, { status: editData.status });
+      setVisitors(prev => prev.map(v => v.id === editData.id ? { ...v, status: editData.status } : v));
+      setShowEditModal(false);
+      alert(`Status updated to ${editData.status}`);
+    } catch (error) {
+      alert("Failed to update status.");
+    }
+  };
 
   const handleViewDetails = (visitor, index) => {
     let photo = null;
@@ -92,35 +77,35 @@ const editableStatuses = ["Pending", "Approved", "On-Hold", "Declined", "Visited
   };
 
   return (
-    <div className="space-y-6" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+    <div className="p-4 md:p-0 md:space-y-6" style={{ fontFamily: "'Montserrat', sans-serif" }}>
       
       {/* Header Section */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-[#0F172A]">
+          <h1 className="text-lg md:text-2xl font-bold text-[#0F172A]">
             Visitor <span className="text-[#E25A45]">Records</span>
           </h1>
         </div>
 
-        <div className="relative w-full max-w-sm">
+        <div className="relative w-full lg:max-w-sm">
           <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             placeholder="Search by ID or Name..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-3 border rounded-xl text-sm outline-none focus:border-[#E25A45]"
+            className="w-full pl-10 pr-4 py-2.5 md:py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-[#E25A45]"
           />
         </div>
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex gap-2 overflow-x-auto">
+      <div className="grid grid-cols-3 md:flex gap-2 mb-6">
         {statuses.map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveFilter(tab)}
-            className={`px-5 py-2 rounded-lg text-xs font-semibold border transition-all ${
+            className={`px-2 py-2 md:px-5 md:py-2 rounded-lg text-[10px] md:text-xs font-semibold border transition-all truncate ${
               activeFilter === tab 
                 ? "bg-[#E25A45] text-white border-[#E25A45]" 
                 : "bg-white text-slate-600 border-slate-200"
@@ -131,8 +116,8 @@ const editableStatuses = ["Pending", "Approved", "On-Hold", "Declined", "Visited
         ))}
       </div>
 
-      {/* Table Container */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      {/* --- LAPTOP TABLE VIEW --- */}
+      <div className="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-50 border-b border-slate-100">
@@ -149,24 +134,16 @@ const editableStatuses = ["Pending", "Approved", "On-Hold", "Declined", "Visited
             <tbody className="divide-y divide-slate-50">
               {filteredVisitors.map((visitor, index) => (
                 <tr key={visitor.id} className="hover:bg-slate-50/50 transition-colors">
-                  <td className="px-6 py-4 font-bold text-[#E25A45]">
-                    {formatVisitorId(index)}
-                  </td>
+                  <td className="px-6 py-4 font-bold text-[#E25A45]">{formatVisitorId(index)}</td>
                   <td className="px-6 py-4">
                     <div className="flex flex-col">
                       <span className="font-medium text-slate-800">{visitor.visitorName}</span>
                       <span className="text-[11px] text-slate-400">{visitor.email}</span>
                     </div>
                   </td>
-                  <td className="px-6 py-4 font-medium text-slate-700">
-                    {visitor.whomToMeet}
-                  </td>
-                  <td className="px-6 py-4 text-emerald-600 font-bold">
-                    {visitor.timeIn || "--:--"}
-                  </td>
-                  <td className="px-6 py-4 text-amber-600 font-bold">
-                    {visitor.timeOut || "--:--"}
-                  </td>
+                  <td className="px-6 py-4 font-medium text-slate-700">{visitor.whomToMeet}</td>
+                  <td className="px-6 py-4 text-emerald-600 font-bold">{visitor.timeIn || "--:--"}</td>
+                  <td className="px-6 py-4 text-amber-600 font-bold">{visitor.timeOut || "--:--"}</td>
                   <td className="px-6 py-4 text-center">
                     <span className={`px-3 py-1 rounded-full text-[10px] font-bold border ${getStatusStyles(visitor.status)}`}>
                       {visitor.status}
@@ -174,21 +151,8 @@ const editableStatuses = ["Pending", "Approved", "On-Hold", "Declined", "Visited
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center justify-center gap-2">
-                      <button 
-                        onClick={() => handleViewDetails(visitor, index)}
-                        className="p-2 text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-all">
-                        <FaEye size={14}/>
-                      </button>
-                      {/* Replace your existing Edit button with this */}
-<button 
-  onClick={() => { 
-    setEditData({ id: visitor.id, status: visitor.status }); 
-    setShowEditModal(true); 
-  }}
-  className="p-2 text-slate-400 hover:text-amber-500 hover:bg-amber-50 rounded-lg transition-all"
->
-  <FaEdit size={14}/>
-</button>
+                      <button onClick={() => handleViewDetails(visitor, index)} className="p-2 text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-all"><FaEye size={14}/></button>
+                      <button onClick={() => { setEditData({ id: visitor.id, status: visitor.status }); setShowEditModal(true); }} className="p-2 text-slate-400 hover:text-amber-500 hover:bg-amber-50 rounded-lg transition-all"><FaEdit size={14}/></button>
                       <button className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"><FaTrashAlt size={14}/></button>
                     </div>
                   </td>
@@ -199,115 +163,160 @@ const editableStatuses = ["Pending", "Approved", "On-Hold", "Declined", "Visited
         </div>
       </div>
 
-
-{/* --- STATUS EDIT MODAL (For Admin) --- */}
-      {showEditModal && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0F172A]/40 backdrop-blur-sm p-4">
-          <div className="bg-white w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden animate-in zoom-in duration-200">
-            {/* Header */}
-            <div className="bg-[#0F172A] p-6 text-white text-center">
-              <h3 className="text-lg font-bold">Update Status</h3>
-              <p className="text-[10px] text-slate-400 uppercase tracking-widest mt-1">Admin Control Panel</p>
+      {/* --- PHONE CARD VIEW --- */}
+      <div className="md:hidden space-y-4">
+        {filteredVisitors.map((visitor, index) => (
+          <div key={visitor.id} className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm space-y-3">
+            <div className="flex justify-between items-start">
+              <div className="flex items-center gap-3">
+                {/* DYNAMIC ICON: Photo or First Letter */}
+                <div className="w-12 h-12 rounded-xl overflow-hidden border border-slate-100 shadow-sm flex items-center justify-center bg-slate-50">
+                  {visitor.visitorPhoto ? (
+                    <img 
+                      src={visitor.visitorPhoto.trim().replace(/^"|"$/g, '').startsWith("data:image") 
+                        ? visitor.visitorPhoto.trim().replace(/^"|"$/g, '') 
+                        : `data:image/png;base64,${visitor.visitorPhoto.trim().replace(/^"|"$/g, '')}`} 
+                      alt="Visitor" 
+                      className="w-full h-full object-cover" 
+                    />
+                  ) : (
+                    <span className="text-lg font-bold text-[#E25A45]">
+                      {visitor.visitorName ? visitor.visitorName.charAt(0).toUpperCase() : "?"}
+                    </span>
+                  )}
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-800 text-sm">{visitor.visitorName}</h3>
+                  <p className="text-[10px] font-bold text-[#E25A45]">{formatVisitorId(index)}</p>
+                </div>
+              </div>
+              <span className={`px-2 py-0.5 rounded-lg text-[9px] font-bold border ${getStatusStyles(visitor.status)}`}>
+                {visitor.status}
+              </span>
             </div>
 
-            <div className="p-6 space-y-3">
-              {editableStatuses.map((s) => (
-                <button
-                  key={s}
-                  onClick={() => setEditData({ ...editData, status: s })}
-                  className={`w-full py-3 px-4 rounded-xl text-xs font-bold transition-all border flex items-center justify-between ${
-                    editData.status === s 
-                      ? "bg-[#E25A45] text-white border-[#E25A45] shadow-md" 
-                      : "bg-slate-50 text-slate-600 border-slate-100 hover:border-slate-300"
-                  }`}
-                >
-                  {s}
-                  {editData.status === s && <FaCheckCircle size={14} />}
-                </button>
-              ))}
-
-              <div className="flex gap-3 pt-4">
-                <button 
-                  onClick={() => setShowEditModal(false)} 
-                  className="flex-1 py-3 bg-slate-100 text-slate-500 rounded-xl text-xs font-bold hover:bg-slate-200"
-                >
-                  Cancel
-                </button>
-                <button 
-                  onClick={handleUpdateStatus} 
-                  className="flex-1 py-3 bg-[#0F172A] text-white rounded-xl text-xs font-bold shadow-lg hover:bg-slate-800"
-                >
-                  Save Status
-                </button>
+            {/* INFO GRID: Added Date, Host, Time */}
+            <div className="grid grid-cols-3 gap-2 border-t border-slate-50 pt-3">
+              <div>
+                <p className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Host</p>
+                <p className="text-[10px] font-semibold text-slate-700 flex items-center gap-1 mt-0.5 truncate">
+                  <FaUserTie className="text-slate-400" size={8}/> {visitor.whomToMeet}
+                </p>
+              </div>
+              <div>
+                <p className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Date</p>
+                <p className="text-[10px] font-semibold text-slate-700 flex items-center gap-1 mt-0.5">
+                  <FaCalendarAlt className="text-slate-400" size={8}/> {visitor.date || "N/A"}
+                </p>
+              </div>
+              <div>
+                <p className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Time</p>
+                <p className="text-[10px] font-bold text-emerald-600 flex items-center gap-1 mt-0.5">
+                  <FaClock size={8}/> {visitor.timeIn || "--:--"}
+                </p>
               </div>
             </div>
+
+            <div className="flex gap-2 pt-1">
+              <button onClick={() => handleViewDetails(visitor, index)} className="flex-1 py-2 bg-blue-50 text-blue-600 rounded-xl text-[11px] font-bold flex items-center justify-center gap-2"><FaEye /> View</button>
+              <button onClick={() => { setEditData({ id: visitor.id, status: visitor.status }); setShowEditModal(true); }} className="flex-1 py-2 bg-amber-50 text-amber-600 rounded-xl text-[11px] font-bold flex items-center justify-center gap-2"><FaEdit /> Edit</button>
+              <button className="px-3 bg-red-50 text-red-500 rounded-xl"><FaTrashAlt size={14}/></button>
+            </div>
           </div>
+        ))}
+      </div>
+
+      {/* --- STATUS EDIT MODAL --- */}
+      {showEditModal && (
+  <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0F172A]/40 backdrop-blur-sm p-4">
+    
+    <div className="bg-white w-full max-w-[340px] rounded-3xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      
+      {/* HEADER */}
+      <div className="bg-[#0F172A] py-5 text-center text-white">
+        <h3 className="text-lg font-bold">Update Status</h3>
+      </div>
+
+      {/* BODY */}
+      <div className="p-5 space-y-3">
+        {editableStatuses.map((s) => (
+          <button
+            key={s}
+            onClick={() => setEditData({ ...editData, status: s })}
+            className={`w-full py-3 px-4 rounded-xl text-sm font-semibold transition-all border flex items-center justify-between ${
+              editData.status === s
+                ? "bg-[#E25A45] text-white border-[#E25A45]"
+                : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+            }`}
+          >
+            {s}
+            {editData.status === s && <FaCheckCircle size={14} />}
+          </button>
+        ))}
+
+        {/* ACTION BUTTONS */}
+        <div className="flex gap-3 pt-4">
+          <button
+            onClick={() => setShowEditModal(false)}
+            className="flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl text-sm font-semibold hover:bg-slate-200 transition"
+          >
+            Cancel
+          </button>
+
+          <button
+            onClick={handleUpdateStatus}
+            className="flex-1 py-3 bg-[#0F172A] text-white rounded-xl text-sm font-semibold hover:opacity-90 transition"
+          >
+            Save
+          </button>
         </div>
-      )}
+      </div>
+    </div>
+  </div>
+)}
 
       {/* --- VISITOR DETAILS MODAL --- */}
       {showModal && selectedVisitor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
-            <div className="flex items-center justify-between p-6 border-b border-slate-100">
-              <h2 className="text-xl font-bold text-[#E25A45]">Visitor Details</h2>
-               <button 
-                onClick={() => setShowModal(false)}
-                className="px-6 py-2.5 bg-[#0F172A] text-white rounded-xl text-sm font-bold hover:bg-slate-800 transition-all">
-                Close Profile
-              </button>
+          <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-5 md:p-6 border-b border-slate-100 sticky top-0 bg-white z-10">
+              <h2 className="text-lg md:text-xl font-bold text-[#E25A45]">Visitor Details</h2>
+              <button onClick={() => setShowModal(false)} className="px-4 py-2 md:px-6 md:py-2.5 bg-[#0F172A] text-white rounded-xl text-xs md:text-sm font-bold">Close</button>
             </div>
-
-            <div className="p-8 grid grid-cols-1 md:grid-cols-3 gap-8">
-              <div className="flex flex-col items-center gap-4">
-                <div className="w-32 h-32 rounded-2xl border-4 border-slate-50 overflow-hidden shadow-lg bg-white relative">
-  {selectedVisitor.visitorPhoto ? (
-    <img 
-      src={selectedVisitor.visitorPhoto} 
-      alt="Visitor" 
-      className="absolute inset-0 w-full h-full object-cover"
-      key={selectedVisitor.displayId} // Forces a re-render when switching visitors
-      onError={(e) => {
-        console.error("Browser cannot render this Base64 string.");
-        e.target.src = "https://via.placeholder.com/150?text=Invalid+Image";
-      }}
-    />
-  ) : (
-    <div className="w-full h-full bg-slate-100 flex items-center justify-center">
-      <FaUserCircle size={64} className="text-slate-300" />
-    </div>
-  )}
-</div>
+            <div className="p-5 md:p-8 grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
+              <div className="flex flex-col items-center gap-3">
+                <div className="w-24 h-24 md:w-32 md:h-32 rounded-2xl border-4 border-slate-50 overflow-hidden shadow-lg bg-white relative">
+                  {selectedVisitor.visitorPhoto ? (
+                    <img src={selectedVisitor.visitorPhoto} alt="Visitor" className="absolute inset-0 w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full bg-slate-100 flex items-center justify-center text-slate-300">
+                      <span className="text-3xl font-bold text-[#E25A45]">{selectedVisitor.visitorName?.charAt(0).toUpperCase()}</span>
+                    </div>
+                  )}
+                </div>
                 <span className={`px-4 py-1 rounded-full text-[10px] font-bold border ${getStatusStyles(selectedVisitor.status)}`}>
                   {selectedVisitor.status}
                 </span>
               </div>
-
-              <div className="md:col-span-2 grid grid-cols-2 gap-y-6 gap-x-4">
+              <div className="md:col-span-2 grid grid-cols-2 gap-y-4 md:gap-y-6 gap-x-4">
                 {[
                   { label: "Visitor ID", value: selectedVisitor.displayId },
                   { label: "Full Name", value: selectedVisitor.visitorName },
                   { label: "Phone", value: selectedVisitor.phone },
                   { label: "Email", value: selectedVisitor.email },
-                  { label: "Gender", value: selectedVisitor.gender },
                   { label: "Whom to Meet", value: selectedVisitor.whomToMeet },
                   { label: "Purpose", value: selectedVisitor.purpose },
-                  { label: "Date", value: `${selectedVisitor.day}, ${selectedVisitor.date}` },
+                  { label: "Date", value: selectedVisitor.date },
                   { label: "Time Slot", value: `${selectedVisitor.timeIn} - ${selectedVisitor.timeOut}` },
-                   { label: "Description", value: selectedVisitor.description }, // Added
-  
-                  { label: "Address", value: selectedVisitor.address }, // Added
- 
+                  { label: "Address", value: selectedVisitor.address, full: true },
                 ].map((item, idx) => (
-                  <div key={idx} className={item.label === "Address" ? "col-span-2" : ""}>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{item.label}</p>
-                    <p className="text-sm font-semibold text-slate-700">{item.value || "---"}</p>
+                  <div key={idx} className={`${item.full ? "col-span-2" : "col-span-1"} min-w-0`}>
+                    <p className="text-[9px] md:text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">{item.label}</p>
+                    <p className="text-xs md:text-sm font-semibold text-slate-700 break-words leading-tight">{item.value || "---"}</p>
                   </div>
                 ))}
               </div>
             </div>
-
-            
           </div>
         </div>
       )}

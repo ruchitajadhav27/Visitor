@@ -34,15 +34,11 @@ const BookAppointment = () => {
   const fetchSlots = async () => {
   try {
     const res = await axios.get("http://localhost:8080/api/appointments/available");
-    
     const now = new Date();
-    
-    // Filter out past slots
     const validSlots = res.data.filter(slot => {
       const slotDateTime = new Date(`${slot.date} ${slot.timeIn}`);
-      return slotDateTime > now; // Only keep slots that are in the future
+      return slotDateTime > now; 
     });
-
     setAvailableSlots(validSlots);
   } catch (err) {
     console.error("Error fetching slots", err);
@@ -87,9 +83,33 @@ const BookAppointment = () => {
     }
   };
 
+  // --- NEW VALIDATION LOGIC ---
+  const handlePhoneChange = (e) => {
+    const value = e.target.value.replace(/\D/g, ""); // Remove alphabets
+    if (value.length <= 10) {
+      setFormData({ ...formData, phone: value });
+    }
+  };
+
   const handleSave = async (e) => {
     e.preventDefault();
+    
+    // Professional Validation Checks
     if (!selectedSlot) return alert("Please select a time slot");
+    
+    if (formData.phone.length !== 10) {
+        return alert("Invalid Phone Number: Please enter exactly 10 digits.");
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.email)) {
+        return alert("Invalid Email: Please enter a valid email address.");
+    }
+
+    if (!formData.whomToMeet) {
+        return alert("Please select whom you want to meet.");
+    }
+
     try {
       const payload = { ...formData, visitHistory };
       await axios.put(`http://localhost:8080/api/appointments/book/${selectedSlot.id}`, payload);
@@ -124,6 +144,7 @@ const BookAppointment = () => {
               {availableSlots.map((slot) => (
                 <button
                   key={slot.id}
+                  type="button"
                   onClick={() => setSelectedSlot(slot)}
                   className={`p-4 rounded-2xl font-bold text-sm transition-all border-2 ${
                     selectedSlot?.id === slot.id
@@ -169,8 +190,14 @@ const BookAppointment = () => {
                   </div>
                   <div className="relative group">
                     <FaPhone className={iconStyle} />
-                    <input type="tel" placeholder="Phone number" required className={inputStyle} 
-                      onChange={(e)=>setFormData({...formData, phone: e.target.value})}/>
+                    <input 
+                      type="text" 
+                      placeholder="Phone number" 
+                      required 
+                      className={inputStyle} 
+                      value={formData.phone}
+                      onChange={handlePhoneChange} 
+                    />
                   </div>
                 </div>
 
@@ -215,10 +242,21 @@ const BookAppointment = () => {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* WHOM TO MEET DROPDOWN */}
                   <div className="relative group">
                     <FaUserFriends className={iconStyle} />
-                    <input type="text" placeholder="Whom to meet" required className={inputStyle} 
-                      onChange={(e)=>setFormData({...formData, whomToMeet: e.target.value})}/>
+                    <select 
+                        required 
+                        className={`${inputStyle} appearance-none`} 
+                        onChange={(e)=>setFormData({...formData, whomToMeet: e.target.value})}
+                        value={formData.whomToMeet}
+                    >
+                        <option value="">Select Whom to Meet</option>
+                        <option value="Sanjay Sir">Sanjay Sir</option>
+                        <option value="Sagar Sir">Sagar Sir</option>
+                        <option value="Abhijit Sir">Abhijit Sir</option>
+                        <option value="Gudiya Mam">Gudiya Mam</option>
+                    </select>
                   </div>
                   <div className="relative group">
                     <FaIdCard className={iconStyle} />
@@ -259,7 +297,7 @@ const BookAppointment = () => {
                   {formData.visitorPhoto && !showCamera && (
                     <div className="relative w-full max-w-sm mx-auto">
                       <img src={formData.visitorPhoto} alt="captured" className="rounded-2xl border-4 border-emerald-500 w-full" />
-                      <button type="button" onClick={() => setShowCamera(true)} className="absolute top-2 right-2 bg-white p-2 rounded-full text-red-500 shadow-md"><FaTrash /></button>
+                      <button type="button" onClick={() => setFormData({...formData, visitorPhoto: null})} className="absolute top-2 right-2 bg-white p-2 rounded-full text-red-500 shadow-md"><FaTrash /></button>
                     </div>
                   )}
                 </div>

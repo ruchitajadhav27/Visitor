@@ -184,11 +184,11 @@ const Header = ({ setActiveTab, onMenuClick }) => {
                 <button 
                   onClick={() => {
                     setShowDropdown(false);
-                    setActiveTab("history");
+                    setActiveTab("notifications");
                   }}
                   className="flex items-center justify-center gap-2 w-full text-xs font-bold text-[#0F172A]/70 hover:text-[#E25A45] transition-colors"
                 >
-                  View History <FaArrowRight size={10} />
+                  View All Notification <FaArrowRight size={10} />
                 </button>
               </div>
             </div>

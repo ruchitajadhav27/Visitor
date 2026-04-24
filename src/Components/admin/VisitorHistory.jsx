@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { 
-  FaSearch, FaEye, FaTrashAlt, FaUserCircle, 
-  FaFilePdf, FaDownload, FaHistory, FaMapMarkerAlt 
+  FaSearch, FaEye, FaFilePdf, FaDownload, FaHistory, 
+  FaUserTie, FaClock, FaCalendarAlt, FaTimes 
 } from "react-icons/fa";
 
 const VisitorHistory = () => {
@@ -28,9 +28,28 @@ const VisitorHistory = () => {
     }
   };
 
+  const getStatusStyles = (status) => {
+  switch (status) {
+    case "Approved":
+      return "bg-emerald-50 text-emerald-600 border-emerald-100";
+    case "Pending":
+      return "bg-amber-50 text-amber-600 border-amber-100";
+    case "Visited":
+      return "bg-blue-50 text-blue-600 border-blue-100";
+    case "Not Visited":
+      return "bg-slate-100 text-slate-600 border-slate-200";
+    case "Declined":
+      return "bg-red-50 text-red-600 border-red-100";
+    case "On-Hold":
+      return "bg-purple-50 text-purple-600 border-purple-100";
+    default:
+      return "bg-slate-50 text-slate-500 border-slate-100";
+  }
+};
+
   const formatVisitorId = (index) => `HIS-${(index + 1).toString().padStart(3, '0')}`;
 
-  const filteredVisitors = visitors.filter((v, index) => {
+  const filteredVisitors = visitors.filter((v) => {
     const matchesTab = activeFilter === "All" || v.purpose === activeFilter;
     const searchLower = searchQuery.toLowerCase();
     return matchesTab && (
@@ -39,25 +58,22 @@ const VisitorHistory = () => {
     );
   });
 
-  // Add this inside your component before the 'return'
-const openPdf = (base64String) => {
-  try {
-    // Remove metadata prefix if present
-    const base64WithoutPrefix = base64String.includes(",") ? base64String.split(",")[1] : base64String;
-    const byteCharacters = atob(base64WithoutPrefix);
-    const byteNumbers = new Array(byteCharacters.length);
-    for (let i = 0; i < byteCharacters.length; i++) {
-      byteNumbers[i] = byteCharacters.charCodeAt(i);
+  const openPdf = (base64String) => {
+    try {
+      const base64WithoutPrefix = base64String.includes(",") ? base64String.split(",")[1] : base64String;
+      const byteCharacters = atob(base64WithoutPrefix);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: 'application/pdf' });
+      const fileURL = URL.createObjectURL(blob);
+      window.open(fileURL, '_blank');
+    } catch (e) {
+      alert("Could not open PDF preview.");
     }
-    const byteArray = new Uint8Array(byteNumbers);
-    const blob = new Blob([byteArray], { type: 'application/pdf' });
-    const fileURL = URL.createObjectURL(blob);
-    window.open(fileURL, '_blank');
-  } catch (e) {
-    console.error("Error opening PDF:", e);
-    alert("Could not open PDF preview.");
-  }
-};
+  };
 
   const handleViewDetails = (visitor, index) => {
     setSelectedVisitor({ ...visitor, displayId: formatVisitorId(index) });
@@ -65,38 +81,36 @@ const openPdf = (base64String) => {
   };
 
   return (
-    <div className="space-y-6" style={{ fontFamily: "'Montserrat', sans-serif" }}>
-      
-      {/* Header Section */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#0F172A]">
-            Visitor <span className="text-[#E25A45]">History</span>
-          </h1>
-        </div>
+    <div className="w-full max-w-full overflow-x-hidden box-border px-3 sm:px-4 md:px-6 py-4 space-y-6">
 
-        <div className="relative w-full max-w-sm">
+      {/* HEADER */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
+        <h1 className="text-xl md:text-2xl font-bold text-[#0F172A] shrink-0">
+          Visitor <span className="text-[#E25A45]">History</span>
+        </h1>
+
+        <div className="relative w-full sm:max-w-sm min-w-0">
           <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             placeholder="Search archive..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl text-sm outline-none focus:border-[#E25A45] shadow-sm"
+            className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm outline-none focus:border-[#E25A45] bg-white"
           />
         </div>
       </div>
 
-      {/* Filter Tabs */}
-      <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
+      {/* FILTER TABS (FIXED) */}
+      <div className="flex flex-wrap gap-2 w-full">
         {purposes.map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveFilter(tab)}
-            className={`px-5 py-2 rounded-lg text-xs font-semibold border transition-all whitespace-nowrap ${
+            className={`px-4 py-2 rounded-lg text-[10px] md:text-xs font-semibold border transition-all whitespace-nowrap ${
               activeFilter === tab 
-                ? "bg-[#E25A45] text-white border-[#E25A45] shadow-md" 
-                : "bg-white text-slate-600 border-slate-200 hover:border-[#E25A45]"
+                ? "bg-[#E25A45] text-white border-[#E25A45]" 
+                : "bg-white text-slate-600 border-slate-200"
             }`}
           >
             {tab}
@@ -104,156 +118,197 @@ const openPdf = (base64String) => {
         ))}
       </div>
 
-      {/* Table Container */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 border-b border-slate-100">
-              <tr>
-                <th className="px-6 py-4 font-bold text-slate-700">Visitor ID</th>
-                <th className="px-6 py-4 font-bold text-slate-700">Visitor Info</th>
-                <th className="px-6 py-4 font-bold text-slate-700">Meeting Details</th>
-                <th className="px-6 py-4 font-bold text-slate-700">Timing</th>
-                <th className="px-6 py-4 font-bold text-slate-700 text-center">Actions</th>
+      {/* LAPTOP VIEW (UNCHANGED) */}
+      <div className="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table className="w-full min-w-[800px] text-left text-sm">
+          <thead className="bg-slate-50 border-b border-slate-100">
+            <tr>
+              <th className="px-6 py-4 font-bold text-slate-700">Visitor ID</th>
+              <th className="px-6 py-4 font-bold text-slate-700">Visitor Info</th>
+              <th className="px-6 py-4 font-bold text-slate-700">Meeting Details</th>
+              <th className="px-6 py-4 font-bold text-slate-700">Timing</th>
+              <th className="px-6 py-4 font-bold text-slate-700 text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredVisitors.map((visitor, index) => (
+              <tr key={visitor.id || index}>
+                <td className="px-6 py-4 font-bold text-[#E25A45]">{formatVisitorId(index)}</td>
+                <td className="px-6 py-4">{visitor.visitorName}</td>
+                <td className="px-6 py-4">{visitor.purpose}</td>
+                <td className="px-6 py-4">{visitor.date}</td>
+                <td className="px-6 py-4 text-center">
+                  <button onClick={() => handleViewDetails(visitor, index)} className="px-4 py-2 bg-slate-100 rounded-lg text-xs font-bold">
+                    <FaEye className="inline mr-2" /> View Profile
+                  </button>
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-50">
-              {filteredVisitors.map((visitor, index) => (
-                <tr key={visitor.id || visitor._id} className="hover:bg-slate-50/50 transition-colors">
-                  <td className="px-6 py-4 font-bold text-[#E25A45]">{formatVisitorId(index)}</td>
-                  
-                  {/* Visitor Info Column */}
-                  <td className="px-6 py-4">
-                    <div className="flex flex-col">
-                      <span className="font-bold text-slate-800">{visitor.visitorName}</span>
-                      <span className="text-[11px] text-slate-400 font-medium">{visitor.email}</span>
-                    </div>
-                  </td>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
-                  {/* Purpose & Frequency Column */}
-                  <td className="px-6 py-4">
-                    <div className="flex flex-col">
-                      <span className="font-semibold text-slate-700">{visitor.purpose}</span>
-                      <span className="text-[10px] text-emerald-600 font-bold uppercase flex items-center gap-1 mt-0.5">
-                        <FaHistory size={10}/> {visitor.visitHistory || "1st Visit"}
-                      </span>
-                    </div>
-                  </td>
+     {/* --- PHONE CARD VIEW (UPDATED LIKE HISTORY UI) --- */}
+<div className="md:hidden space-y-4">
+  {filteredVisitors.map((visitor, index) => (
+    <div
+      key={visitor.id}
+      className="bg-white p-4 rounded-2xl border border-slate-200 shadow-md space-y-4 w-full"
+    >
+      
+      {/* TOP SECTION */}
+      <div className="flex justify-between items-start">
+        <div className="flex items-center gap-3 min-w-0">
+          
+          {/* Avatar */}
+          <div className="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center overflow-hidden">
+            {visitor.visitorPhoto ? (
+              <img
+                src={
+                  visitor.visitorPhoto.startsWith("data:image")
+                    ? visitor.visitorPhoto
+                    : `data:image/png;base64,${visitor.visitorPhoto}`
+                }
+                className="w-full h-full object-cover"
+                alt=""
+              />
+            ) : (
+              <span className="text-[#E25A45] font-bold text-lg">
+                {visitor.visitorName?.charAt(0)?.toUpperCase()}
+              </span>
+            )}
+          </div>
 
-                  <td className="px-6 py-4">
-                    <div className="flex flex-col">
-                       <span className="text-slate-700 font-medium">{visitor.date}</span>
-                       <span className="text-[10px] text-slate-400 font-bold">{visitor.timeIn} - {visitor.timeOut}</span>
-                    </div>
-                  </td>
+          {/* Name + ID */}
+          <div className="min-w-0">
+            <h3 className="font-bold text-sm text-slate-800 truncate">
+              {visitor.visitorName}
+            </h3>
+            <p className="text-[10px] text-[#E25A45] font-semibold">
+              {formatVisitorId(index)}
+            </p>
+          </div>
+        </div>
 
-                  <td className="px-6 py-4">
-                    <div className="flex items-center justify-center">
-                      <button 
-                        onClick={() => handleViewDetails(visitor, index)}
-                        className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold hover:bg-[#0F172A] hover:text-white transition-all"
-                      >
-                        <FaEye /> View Profile
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        {/* STATUS BADGE */}
+        <span
+          className={`px-2 py-1 rounded-full text-[9px] font-bold border ${getStatusStyles(
+            visitor.status
+          )}`}
+        >
+          {visitor.status}
+        </span>
+      </div>
+
+      {/* INFO GRID */}
+      <div className="grid grid-cols-3 gap-3 border-t border-slate-100 pt-3">
+        
+        <div className="min-w-0">
+          <p className="text-[8px] font-bold text-slate-400 uppercase">
+            Host
+          </p>
+          <p className="text-[10px] font-semibold text-slate-700 truncate">
+            {visitor.whomToMeet || "---"}
+          </p>
+        </div>
+
+        <div>
+          <p className="text-[8px] font-bold text-slate-400 uppercase">
+            Date
+          </p>
+          <p className="text-[10px] font-semibold text-slate-700">
+            {visitor.date || "N/A"}
+          </p>
+        </div>
+
+        <div>
+          <p className="text-[8px] font-bold text-slate-400 uppercase">
+            Time
+          </p>
+          <p className="text-[10px] font-bold text-emerald-600">
+            {visitor.timeIn || "--:--"}
+          </p>
         </div>
       </div>
 
-     {/* --- SMALL ATTRACTIVE VIEW MODAL --- */}
+            <button 
+  onClick={() => handleViewDetails(visitor, index)} 
+  className="w-full py-3 rounded-xl bg-blue-50 text-blue-600 text-[12px] font-semibold 
+             flex items-center justify-center gap-2 
+             transition-all duration-200 
+             hover:bg-blue-100 active:scale-[0.98]"
+>
+  <FaEye size={14} className="opacity-80" />
+  View Profile
+</button>
+
+          </div>
+        ))}
+      </div>
+
+      {/* --- MODAL --- */}
       {showModal && selectedVisitor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/30 backdrop-blur-sm p-4">
-          <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in duration-200">
-            
-            {/* Modal Header */}
-            <div className="bg-[#0F172A] p-5 flex justify-between items-center text-white">
-              <h3 className="font-bold text-sm tracking-wide uppercase">Visitor Profile</h3>
-              <button onClick={() => setShowModal(false)} className="text-xl hover:text-[#E25A45]">✕</button>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/60 backdrop-blur-sm p-4">
+          <div className="bg-white w-full max-w-lg rounded-[2rem] shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div className="bg-[#0F172A] p-5 flex justify-between items-center text-white shrink-0">
+              <h3 className="font-bold text-xs tracking-wide uppercase">Visitor Profile</h3>
+              <button onClick={() => setShowModal(false)} className="text-xl hover:text-[#E25A45] transition-colors"><FaTimes size={18}/></button>
             </div>
 
-            <div className="p-4">
-              <div className="flex items-center gap-6 mb-3">
-                <img 
-                  src={selectedVisitor.visitorPhoto} 
-                  className="w-24 h-24 rounded-2xl object-cover border-2 border-slate-100 shadow-md"
-                  onError={(e) => e.target.src = "https://via.placeholder.com/100"}
-                />
-                <div>
-                  <h4 className="text-lg font-bold text-[#0F172A]">{selectedVisitor.visitorName}</h4>
-                  <p className="text-xs text-slate-400 font-medium">{selectedVisitor.email}</p>
+            <div className="p-6 overflow-y-auto space-y-6">
+              <div className="flex items-center gap-5">
+                <div className="w-20 h-20 rounded-2xl overflow-hidden border-2 border-slate-100 shadow-md flex items-center justify-center shrink-0">
+                  {selectedVisitor.visitorPhoto ? (
+                    <img src={selectedVisitor.visitorPhoto} className="w-full h-full object-cover" alt="Profile" />
+                  ) : (
+                    <span className="text-3xl font-bold text-[#E25A45]">{selectedVisitor.visitorName?.charAt(0).toUpperCase()}</span>
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-base font-bold text-[#0F172A] truncate">{selectedVisitor.visitorName}</h4>
+                  <p className="text-[10px] text-slate-400 font-medium truncate">{selectedVisitor.email}</p>
                   <span className="inline-block mt-2 px-3 py-1 bg-emerald-50 text-emerald-600 text-[9px] font-black rounded-full border border-emerald-100 uppercase">
-                    {selectedVisitor.visitHistory || "New Visitor"}
+                    {selectedVisitor.visitHistory || "History"}
                   </span>
                 </div>
               </div>
 
-             {/* Compact Details Grid */}
-<div className="grid grid-cols-2 gap-3 border-t border-slate-100 pt-6">
-  {[
-    { label: "Phone Number", value: selectedVisitor.phone },
-    { label: "Gender", value: selectedVisitor.gender },
-    { label: "Visiting Host", value: selectedVisitor.whomToMeet },
-    { label: "Meeting Purpose", value: selectedVisitor.purpose },
-    { label: "Date of Visit", value: selectedVisitor.date },
-    { label: "Time Schedule", value: `${selectedVisitor.timeIn} - ${selectedVisitor.timeOut}` },
-  ].map((item, idx) => (
-    <div key={idx} className="bg-slate-50/80 p-3 rounded-xl border-l-4 border-[#E25A45] hover:bg-white hover:shadow-md transition-all duration-200">
-      <p className="text-[10px] font-black text-[#0F172A]/40 uppercase tracking-tighter mb-0.5">
-        {item.label}
-      </p>
-      <p className="text-[13px] font-bold text-slate-700">
-        {item.value || "---"}
-      </p>
-    </div>
-  ))}
+              <div className="grid grid-cols-2 gap-3 border-t border-slate-100 pt-6">
+                {[
+                  { label: "Phone", value: selectedVisitor.phone },
+                  { label: "Gender", value: selectedVisitor.gender },
+                  { label: "Host", value: selectedVisitor.whomToMeet },
+                  { label: "Purpose", value: selectedVisitor.purpose },
+                  { label: "Date", value: selectedVisitor.date },
+                  { label: "Schedule", value: `${selectedVisitor.timeIn} - ${selectedVisitor.timeOut}` },
+                ].map((item, idx) => (
+                  <div key={idx} className="bg-slate-50/80 p-3 rounded-xl border-l-4 border-[#E25A45]">
+                    <p className="text-[9px] font-black text-[#0F172A]/40 uppercase mb-0.5">{item.label}</p>
+                    <p className="text-[11px] font-bold text-slate-700 truncate">{item.value || "---"}</p>
+                  </div>
+                ))}
+                <div className="col-span-2 bg-slate-50/80 p-3 rounded-xl border border-dashed border-slate-200">
+                  <p className="text-[9px] font-black text-[#0F172A]/40 uppercase mb-1">Address</p>
+                  <p className="text-[11px] font-medium text-slate-600 leading-relaxed">{selectedVisitor.address || "No address provided."}</p>
+                </div>
+              </div>
 
-  {/* Full Width Address Card */}
-  <div className="col-span-2 mt-2 bg-[#0F172A]/5 p-4 rounded-2xl border border-dashed border-slate-200">
-    <div className="flex items-center gap-2 mb-2">
-       <div className="w-1.5 h-1.5 rounded-full bg-[#E25A45]"></div>
-       <p className="text-[10px] font-black text-[#0F172A] uppercase tracking-widest">
-          Address
-       </p>
-    </div>
-    <p className="text-xs font-medium text-slate-600 leading-relaxed italic">
-      {selectedVisitor.address || "No address provided in the visitor form."}
-    </p>
-  </div>
-</div>
-
-              {/* Resume Compact Card */}
               {selectedVisitor.resumeFile && (
-                <div className="mt-8 p-4 bg-slate-50 rounded-2xl flex items-center justify-between border border-slate-100">
+                <div className="p-4 bg-slate-50 rounded-2xl flex items-center justify-between border border-slate-100">
                   <div className="flex items-center gap-3">
-                    <FaFilePdf size={20} className="text-[#E25A45]" />
+                    <FaFilePdf size={18} className="text-[#E25A45]" />
                     <span className="text-[10px] font-bold text-slate-700">RESUME.PDF</span>
                   </div>
                   <div className="flex gap-2">
-                    <button 
-                      onClick={() => openPdf(selectedVisitor.resumeFile)}
-                      className="px-4 py-1.5 bg-white border border-slate-200 text-[#0F172A] rounded-lg text-[10px] font-bold hover:bg-slate-100"
-                    >
-                      View
-                    </button>
-                    <a 
-                      href={selectedVisitor.resumeFile} 
-                      download={`Resume_${selectedVisitor.visitorName}.pdf`}
-                      className="px-4 py-1.5 bg-[#E25A45] text-white rounded-lg text-[10px] font-bold flex items-center gap-1 shadow-md"
-                    >
-                      <FaDownload size={10}/> Save
+                    <button onClick={() => openPdf(selectedVisitor.resumeFile)} className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-[9px] font-bold">View</button>
+                    <a href={selectedVisitor.resumeFile} download={`Resume_${selectedVisitor.visitorName}.pdf`} className="px-3 py-1.5 bg-[#E25A45] text-white rounded-lg text-[9px] font-bold shadow-md flex items-center gap-1">
+                      <FaDownload size={9}/> Save
                     </a>
                   </div>
                 </div>
               )}
               
-              <button 
-                onClick={() => setShowModal(false)}
-                className="w-full mt-8 py-3 bg-[#0F172A] text-white rounded-xl text-[10px] font-bold uppercase tracking-widest shadow-lg"
-              >
+              <button onClick={() => setShowModal(false)} className="w-full py-3.5 bg-[#0F172A] text-white rounded-xl text-[11px] font-bold uppercase tracking-widest active:scale-[0.98] transition-all">
                 Close Record
               </button>
             </div>
