@@ -120,46 +120,79 @@ const VisitorManagement = () => {
       <div className="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 border-b border-slate-100">
-              <tr>
-                <th className="px-6 py-4 font-bold text-slate-700">Visitor ID</th>
-                <th className="px-6 py-4 font-bold text-slate-700">Visitor Info</th>
-                <th className="px-6 py-4 font-bold text-slate-700">Host</th>
-                <th className="px-6 py-4 font-bold text-slate-700">Time In</th>
-                <th className="px-6 py-4 font-bold text-slate-700">Time Out</th>
-                <th className="px-6 py-4 font-bold text-slate-700 text-center">Status</th>
-                <th className="px-6 py-4 font-bold text-slate-700 text-center">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-50">
-              {filteredVisitors.map((visitor, index) => (
-                <tr key={visitor.id} className="hover:bg-slate-50/50 transition-colors">
-                  <td className="px-6 py-4 font-bold text-[#E25A45]">{formatVisitorId(index)}</td>
-                  <td className="px-6 py-4">
-                    <div className="flex flex-col">
-                      <span className="font-medium text-slate-800">{visitor.visitorName}</span>
-                      <span className="text-[11px] text-slate-400">{visitor.email}</span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 font-medium text-slate-700">{visitor.whomToMeet}</td>
-                  <td className="px-6 py-4 text-emerald-600 font-bold">{visitor.timeIn || "--:--"}</td>
-                  <td className="px-6 py-4 text-amber-600 font-bold">{visitor.timeOut || "--:--"}</td>
-                  <td className="px-6 py-4 text-center">
-                    <span className={`px-3 py-1 rounded-full text-[10px] font-bold border ${getStatusStyles(visitor.status)}`}>
-                      {visitor.status}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center justify-center gap-2">
-                      <button onClick={() => handleViewDetails(visitor, index)} className="p-2 text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-all"><FaEye size={14}/></button>
-                      <button onClick={() => { setEditData({ id: visitor.id, status: visitor.status }); setShowEditModal(true); }} className="p-2 text-slate-400 hover:text-amber-500 hover:bg-amber-50 rounded-lg transition-all"><FaEdit size={14}/></button>
-                      <button className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"><FaTrashAlt size={14}/></button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+  <thead className="bg-slate-50 border-b border-slate-100">
+    <tr>
+      <th className="px-6 py-4 font-bold text-slate-700">Visitor ID</th>
+      <th className="px-6 py-4 font-bold text-slate-700">Visitor Info</th>
+      <th className="px-6 py-4 font-bold text-slate-700">Meeting Details</th>
+      <th className="px-6 py-4 font-bold text-slate-700">Timing</th>
+      <th className="px-6 py-4 font-bold text-slate-700 text-center">Status</th>
+      <th className="px-6 py-4 font-bold text-slate-700 text-center">Actions</th>
+    </tr>
+  </thead>
+  <tbody className="divide-y divide-slate-50">
+    {filteredVisitors.map((visitor, index) => (
+      <tr key={visitor.id || index} className="hover:bg-slate-50/50 transition-colors">
+        {/* Visitor ID */}
+        <td className="px-6 py-4 font-bold text-[#E25A45]">
+          {formatVisitorId(index)}
+        </td>
+
+        {/* Visitor Info: Name + Email */}
+        <td className="px-6 py-4">
+          <div className="flex flex-col">
+            <span className="font-medium text-slate-800">{visitor.visitorName}</span>
+            <span className="text-[11px] text-slate-400">{visitor.email || "N/A"}</span>
+          </div>
+        </td>
+
+        {/* NEW: Meeting Details (Host + Visit Frequency) */}
+        <td className="px-6 py-4">
+          <div className="flex flex-col">
+            <span className="font-medium text-slate-700">{visitor.whomToMeet}</span>
+            <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-tight">
+              {visitor.visitHistory || "1st Visit"}
+            </span>
+          </div>
+        </td>
+
+        {/* UPDATED: Timing (Date + In/Out Times) */}
+        <td className="px-6 py-4">
+          <div className="flex flex-col">
+            <span className="font-bold text-slate-700 text-xs mb-1">{visitor.date}</span>
+            <div className="flex items-center gap-2 text-[11px]">
+              <span className="text-emerald-600 font-bold">In: {visitor.timeIn || "--:--"}</span>
+              <span className="text-slate-300">|</span>
+              <span className="text-amber-600 font-bold">Out: {visitor.timeOut || "--:--"}</span>
+            </div>
+          </div>
+        </td>
+
+        {/* Status */}
+        <td className="px-6 py-4 text-center">
+          <span className={`px-3 py-1 rounded-full text-[10px] font-bold border ${getStatusStyles(visitor.status)}`}>
+            {visitor.status}
+          </span>
+        </td>
+
+        {/* Actions */}
+        <td className="px-6 py-4">
+          <div className="flex items-center justify-center gap-2">
+            <button onClick={() => handleViewDetails(visitor, index)} className="p-2 text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-all">
+              <FaEye size={14}/>
+            </button>
+            <button onClick={() => { setEditData({ id: visitor.id, status: visitor.status }); setShowEditModal(true); }} className="p-2 text-slate-400 hover:text-amber-500 hover:bg-amber-50 rounded-lg transition-all">
+              <FaEdit size={14}/>
+            </button>
+            <button className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all">
+              <FaTrashAlt size={14}/>
+            </button>
+          </div>
+        </td>
+      </tr>
+    ))}
+  </tbody>
+</table>
         </div>
       </div>
 

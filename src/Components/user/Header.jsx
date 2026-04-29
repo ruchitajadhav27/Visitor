@@ -11,24 +11,54 @@ const Header = ({ setActiveTab, onMenuClick }) => {
   const userEmail = localStorage.getItem("userEmail");
   const navigate = useNavigate();
   
-  const [notifications, setNotifications] = useState(() => {
-    const saved = localStorage.getItem(`user_notifications_${userEmail}`);
-    return saved ? JSON.parse(saved) : [];
-  });
-  
+  // 1. Initialize notifications as an empty array (No longer using localStorage here)
+  const [notifications, setNotifications] = useState([]);
   const [showDropdown, setShowDropdown] = useState(false);
   const dropdownRef = useRef(null);
   const stompClientRef = useRef(null);
   const subscriptionRef = useRef(null);
 
-  // Persistence per user
-  useEffect(() => {
-    if (userEmail) {
-      localStorage.setItem(`user_notifications_${userEmail}`, JSON.stringify(notifications));
+  // 2. Function to fetch notifications from the Database
+  const fetchNotifications = async () => {
+    if (!userEmail) return;
+    try {
+      const response = await fetch(`http://localhost:8080/api/notifications/user/${userEmail}`);
+      if (response.ok) {
+        const data = await response.json();
+        setNotifications(data);
+      }
+    } catch (err) {
+      console.error("Error fetching notifications:", err);
     }
-  }, [notifications, userEmail]);
+  };
 
-  // Outside Click Handler
+  // 3. Initial load and WebSocket setup
+  useEffect(() => {
+    fetchNotifications();
+
+    if (!userEmail) return;
+
+    const socket = new SockJS("http://localhost:8080/ws-notifications");
+    const client = Stomp.over(socket);
+    client.debug = null; // Clean up console logs
+
+    client.connect({}, () => {
+      stompClientRef.current = client;
+      const topic = `/topic/user-${userEmail.toLowerCase().trim()}`;
+      
+      subscriptionRef.current = client.subscribe(topic, (message) => {
+        // When a new message hits the DB via WebSocket, re-fetch the list
+        fetchNotifications();
+      });
+    });
+
+    return () => {
+      if (subscriptionRef.current) subscriptionRef.current.unsubscribe();
+      if (stompClientRef.current) stompClientRef.current.disconnect();
+    };
+  }, [userEmail]);
+
+  // 4. Outside Click Handler
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -39,57 +69,51 @@ const Header = ({ setActiveTab, onMenuClick }) => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Mark as read when dropdown closes
+  // 5. Mark as read in DB when dropdown closes
   useEffect(() => {
-    if (!showDropdown && notifications.some(n => !n.isRead)) {
-      setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
-    }
+    const markReadInDb = async () => {
+      // Only call the API if there are actually unread notifications
+      if (!showDropdown && notifications.some(n => !n.isRead)) {
+        try {
+          await fetch(`http://localhost:8080/api/notifications/mark-read/user/${userEmail}`, {
+            method: "PUT"
+          });
+          
+          // Refresh local state and notify other components (like NotificationPage)
+          fetchNotifications();
+          window.dispatchEvent(new Event("notificationsUpdated"));
+        } catch (err) {
+          console.error("Failed to mark notifications as read:", err);
+        }
+      }
+    };
+    markReadInDb();
   }, [showDropdown]);
 
-  // WebSocket Logic
-  useEffect(() => {
-    if (!userEmail) return;
-    const socket = new SockJS("http://localhost:8080/ws-notifications");
-    const client = Stomp.over(socket);
-    client.debug = null;
-    client.connect({}, () => {
-      const topic = `/topic/user-${userEmail.toLowerCase().trim()}`;
-      if (subscriptionRef.current) subscriptionRef.current.unsubscribe();
-      subscriptionRef.current = client.subscribe(topic, (message) => {
-        try {
-          const data = JSON.parse(message.body);
-          if (data && data.message) {
-            setNotifications((prev) => {
-              const isDuplicate = prev.some(n => n.message === data.message && n.status === data.status);
-              if (isDuplicate) return prev;
-              const newNotif = {
-                id: Date.now() + Math.random(),
-                message: data.message,
-                status: data.status,
-                isRead: false,
-                receivedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-              };
-              return [newNotif, ...prev];
-            });
-          }
-        } catch (err) { console.error(err); }
-      });
-      stompClientRef.current = client;
-    });
-    return () => {
-      if (subscriptionRef.current) subscriptionRef.current.unsubscribe();
-      if (stompClientRef.current?.connected) stompClientRef.current.disconnect();
-    };
-  }, [userEmail]);
-
   const handleToggleDropdown = () => setShowDropdown(!showDropdown);
-  const clearNotifications = () => {
-    setNotifications([]);
-    setShowDropdown(false);
+
+  // 6. Clear All Notifications in Database
+  const clearNotifications = async () => {
+    if (!window.confirm("Delete all notifications?")) return;
+    
+    try {
+      const response = await fetch(`http://localhost:8080/api/notifications/user/${userEmail}`, {
+        method: "DELETE"
+      });
+      
+      if (response.ok) {
+        setNotifications([]);
+        setShowDropdown(false);
+        window.dispatchEvent(new Event("notificationsUpdated"));
+      }
+    } catch (err) {
+      console.error("Failed to clear notifications:", err);
+    }
   };
 
   const unreadCount = notifications.filter(n => !n.isRead).length;
 
+  // return (...) starts here
   return (
     <header className="fixed top-0 right-0 left-0 md:left-64 h-20 bg-white border-b border-slate-100 z-40 flex items-center justify-between px-4 md:px-8 shadow-sm" style={{ fontFamily: "'Montserrat', sans-serif" }}>
       <style>{`
@@ -144,14 +168,14 @@ const Header = ({ setActiveTab, onMenuClick }) => {
                 {notifications.length === 0 ? (
                   <div className="p-8 text-center text-slate-400 text-sm italic">No updates yet</div>
                 ) : (
-                  notifications.map((n) => {
+                  notifications.map((n, index) => {
                     const isSuccess = n.status === 'Approved' || n.status === 'Visited';
                     const isWarning = n.status === 'Not Visited';
                     const isDanger = n.status === 'Declined';
 
                     return (
                       <div 
-                        key={n.id} 
+                        key={n._id || index} 
                         className={`p-4 border-b border-slate-50 transition-colors ${!n.isRead ? 'bg-orange-50/80' : 'bg-white'} hover:bg-slate-50`}
                       >
                         <div className="flex gap-3">

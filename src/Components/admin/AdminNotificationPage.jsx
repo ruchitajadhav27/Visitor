@@ -7,32 +7,40 @@ const AdminNotificationPage = ({ setActiveTab }) => {
     return saved ? JSON.parse(saved) : [];
   });
 
-  // ... inside AdminNotificationPage.js
+
 useEffect(() => {
-  const handleRefresh = () => {
-    const saved = localStorage.getItem("admin_notifications");
-    if (saved) {
-      setNotifications(JSON.parse(saved));
-    }
+  const loadNotifications = async () => {
+    const response = await fetch("http://localhost:8080/api/notifications/ADMIN");
+    const data = await response.json();
+    setNotifications(data);
   };
 
-  // Listen for the custom event sent by the Header
-  window.addEventListener("admin_notifications_updated", handleRefresh);
+  loadNotifications();
   
-  return () => {
-    window.removeEventListener("admin_notifications_updated", handleRefresh);
-  };
+  // Keep your custom event listener so the page refreshes when a new notification hits the Header
+  window.addEventListener("admin_notifications_updated", loadNotifications);
+  return () => window.removeEventListener("admin_notifications_updated", loadNotifications);
 }, []);
 
-  const deleteOne = (id) => {
-    setNotifications(prev => prev.filter(n => n.id !== id));
-  };
+const deleteOne = async (id) => {
+  await fetch(`http://localhost:8080/api/notifications/${id}`, { method: 'DELETE' });
+  setNotifications(prev => prev.filter(n => n._id !== id)); // Check against _id
+};
 
-  const clearAll = () => {
-    if (window.confirm("Are you sure you want to clear all notifications?")) {
+  const clearAll = async () => {
+  if (window.confirm("Are you sure you want to clear all notifications?")) {
+    try {
+      // Assuming you create a DELETE endpoint for the recipient
+      await fetch("http://localhost:8080/api/notifications/recipient/ADMIN", { 
+        method: 'DELETE' 
+      });
       setNotifications([]);
+      localStorage.removeItem("admin_notifications");
+    } catch (err) {
+      alert("Failed to clear notifications");
     }
-  };
+  }
+};
 
   const getNotificationTheme = (notif) => {
     const msg = notif.message?.toLowerCase() || "";
@@ -105,10 +113,10 @@ useEffect(() => {
           {/* ---------------- DESKTOP VIEW ---------------- */}
           <div className="hidden md:block bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
             <div className="divide-y divide-slate-50">
-              {notifications.map((n) => {
+              {notifications.map((n, index) => {
                 const theme = getNotificationTheme(n);
                 return (
-                  <div key={n.id} className="p-5 hover:bg-slate-50/80 transition-colors group flex items-start justify-between">
+                  <div key={n._id || index} className="p-5 hover:bg-slate-50/80 transition-colors group flex items-start justify-between">
                     <div className="flex gap-4">
                       <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm ${theme.bgCol} ${theme.textCol.replace('700', '600')}`}>
                         {theme.icon}
@@ -142,7 +150,7 @@ useEffect(() => {
                     </div>
 
                     <button 
-                      onClick={() => deleteOne(n.id)} 
+                      onClick={() => deleteOne(n._id)} 
                       className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all md:opacity-0 group-hover:opacity-100"
                     >
                       <FaTrash size={14} />
@@ -153,42 +161,42 @@ useEffect(() => {
             </div>
           </div>
 
-          {/* ---------------- MOBILE CARD VIEW ---------------- */}
-          <div className="md:hidden space-y-3">
-            {notifications.map((n) => {
-              const theme = getNotificationTheme(n);
+                  {/* ---------------- MOBILE CARD VIEW ---------------- */}
+                  <div className="md:hidden space-y-3">
+                    {notifications.map((n, index) => {
+                      const theme = getNotificationTheme(n);
 
-              return (
-                <div key={n.id} className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm space-y-3">
+                      return (
+                        <div key={n._id || `mobile-${index}`} className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm space-y-3">
 
-                  {/* TOP WITH TITLE INLINE */}
-<div className="flex justify-between items-center">
+                          {/* TOP WITH TITLE INLINE */}
+        <div className="flex justify-between items-center">
 
-  {/* ICON + TITLE */}
-  <div className="flex items-center gap-2 min-w-0">
-    <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${theme.bgCol} ${theme.textCol}`}>
-      {theme.icon}
-    </div>
+          {/* ICON + TITLE */}
+          <div className="flex items-center gap-2 min-w-0">
+            <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${theme.bgCol} ${theme.textCol}`}>
+              {theme.icon}
+            </div>
 
-    <h4 className={`text-sm font-bold ${theme.textCol} truncate`}>
-      {theme.title}
-    </h4>
-  </div>
+            <h4 className={`text-sm font-bold ${theme.textCol} truncate`}>
+              {theme.title}
+            </h4>
+          </div>
 
-  {/* DELETE BUTTON */}
-  <button 
-    onClick={() => deleteOne(n.id)}
-    className="p-1 text-slate-400 hover:text-red-500 flex-shrink-0"
-  >
-    <FaTrash size={12} />
-  </button>
-</div>
+          {/* DELETE BUTTON */}
+          <button 
+            onClick={() => deleteOne(n._id)}
+            className="p-1 text-slate-400 hover:text-red-500 flex-shrink-0"
+          >
+            <FaTrash size={12} />
+          </button>
+        </div>
 
-{/* CONTENT */}
-<div>
-  <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-    {n.message}
-  </p>
+        {/* CONTENT */}
+        <div>
+          <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+            {n.message}
+          </p>
 
                     {(n.purpose || n.dateTime) && (
                       <div className="flex flex-wrap items-center gap-2 mt-2">

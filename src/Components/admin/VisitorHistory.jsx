@@ -119,34 +119,82 @@ const VisitorHistory = () => {
       </div>
 
       {/* LAPTOP VIEW (UNCHANGED) */}
-      <div className="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
-        <table className="w-full min-w-[800px] text-left text-sm">
-          <thead className="bg-slate-50 border-b border-slate-100">
-            <tr>
-              <th className="px-6 py-4 font-bold text-slate-700">Visitor ID</th>
-              <th className="px-6 py-4 font-bold text-slate-700">Visitor Info</th>
-              <th className="px-6 py-4 font-bold text-slate-700">Meeting Details</th>
-              <th className="px-6 py-4 font-bold text-slate-700">Timing</th>
-              <th className="px-6 py-4 font-bold text-slate-700 text-center">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredVisitors.map((visitor, index) => (
-              <tr key={visitor.id || index}>
-                <td className="px-6 py-4 font-bold text-[#E25A45]">{formatVisitorId(index)}</td>
-                <td className="px-6 py-4">{visitor.visitorName}</td>
-                <td className="px-6 py-4">{visitor.purpose}</td>
-                <td className="px-6 py-4">{visitor.date}</td>
-                <td className="px-6 py-4 text-center">
-                  <button onClick={() => handleViewDetails(visitor, index)} className="px-4 py-2 bg-slate-100 rounded-lg text-xs font-bold">
-                    <FaEye className="inline mr-2" /> View Profile
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <div className="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+  <table className="w-full text-left text-sm border-collapse table-auto">
+    <thead className="bg-slate-50 border-b border-slate-100">
+      <tr>
+        <th className="px-4 py-4 font-bold text-slate-700 w-[10%]">Visitor ID</th>
+        <th className="px-4 py-4 font-bold text-slate-700 w-[20%]">Visitor Info</th>
+        <th className="px-4 py-4 font-bold text-slate-700 w-[20%]">Meeting Details</th>
+        <th className="px-4 py-4 font-bold text-slate-700 w-[25%]">Timing</th>
+        <th className="px-4 py-4 font-bold text-slate-700 text-center w-[10%]">Status</th>
+        <th className="px-4 py-4 font-bold text-slate-700 text-center w-[15%]">Actions</th>
+      </tr>
+    </thead>
+    <tbody className="divide-y divide-slate-50">
+      {filteredVisitors.map((visitor, index) => (
+        <tr key={visitor.id || index} className="hover:bg-slate-50/50 transition-colors">
+          {/* Visitor ID */}
+          <td className="px-4 py-5 font-bold text-[#E25A45] whitespace-nowrap">
+            {formatVisitorId(index)}
+          </td>
+
+          {/* Visitor Info */}
+          <td className="px-4 py-5">
+            <div className="flex flex-col min-w-0">
+              <span className="font-bold text-slate-800 truncate">
+                {visitor.visitorName}
+              </span>
+              <span className="text-[11px] text-slate-400 font-medium truncate">
+                {visitor.email || "No email provided"}
+              </span>
+            </div>
+          </td>
+          
+          {/* Meeting Details */}
+          <td className="px-4 py-5">
+            <div className="flex flex-col">
+              <span className="font-medium text-slate-700 leading-tight">{visitor.purpose}</span>
+              <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-tight">
+                {visitor.visitHistory || "1st Visit"}
+              </span>
+            </div>
+          </td>
+
+          {/* Timing - Forced to stay on one line */}
+          <td className="px-4 py-5 text-xs">
+            <div className="flex flex-col gap-1 whitespace-nowrap">
+              <div className="font-semibold text-slate-700">{visitor.date}</div>
+              <div className="flex items-center gap-1 text-slate-500 font-medium">
+                 <span className="text-emerald-500">In: {visitor.timeIn || "--:--"}</span>
+                 <span className="text-slate-300">|</span>
+                 <span className="text-red-400">Out: {visitor.timeOut || "--:--"}</span>
+              </div>
+            </div>
+          </td>
+
+          {/* Status */}
+          <td className="px-4 py-5 text-center">
+            <span className={`inline-block px-3 py-1 rounded-full text-[10px] font-bold border whitespace-nowrap ${getStatusStyles(visitor.status)}`}>
+              {visitor.status}
+            </span>
+          </td>
+
+          {/* Actions - whitespace-nowrap prevents "Profile" from falling down */}
+          <td className="px-4 py-5 text-center">
+            <button 
+              onClick={() => handleViewDetails(visitor, index)} 
+              className="inline-flex items-center justify-center whitespace-nowrap px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition-all w-full max-w-[120px] mx-auto"
+            >
+              <FaEye className="mr-2 flex-shrink-0" /> 
+              <span>View Profile</span>
+            </button>
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
 
      {/* --- PHONE CARD VIEW (UPDATED LIKE HISTORY UI) --- */}
 <div className="md:hidden space-y-4">

@@ -29,48 +29,72 @@ const Header = ({ setActiveTab, onMenuClick }) => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Mark as Read Logic
-  useEffect(() => {
-    if (!showDropdown && notifications.some(n => !n.isRead)) {
-      setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
-    }
-  }, [showDropdown]); 
+// Inside Header.jsx
+useEffect(() => {
+  const markNotificationsAsRead = async () => {
+    // Check if there are actually any unread notifications locally
+    const unreadNotifications = notifications.filter(n => !n.isRead);
 
-  useEffect(() => {
-    const socket = new SockJS("http://localhost:8080/ws-notifications");
-    const stompClient = Stomp.over(socket);
-    stompClient.debug = null;
-
-    stompClient.connect({}, () => {
-      stompClient.subscribe("/topic/admin-notifications", (message) => {
-        const newNotif = JSON.parse(message.body);
-        
-        setNotifications((prevNotifications) => {
-          const isDuplicate = prevNotifications.some(
-            n => n.message === newNotif.message && n.dateTime === newNotif.dateTime
-          );
-          
-          if (isDuplicate) return prevNotifications;
-          const notificationWithTime = {
-            ...newNotif,
-            id: Date.now(),
-            isRead: false,
-            receivedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-          };
-          
-          const updatedList = [notificationWithTime, ...prevNotifications];
-          localStorage.setItem("admin_notifications", JSON.stringify(updatedList));
-          return updatedList;
+    if (!showDropdown && unreadNotifications.length > 0) {
+      try {
+        // 1. Perform the update on the server
+        const response = await fetch("http://localhost:8080/api/notifications/mark-read/ADMIN", {
+          method: "PUT",
         });
 
-        window.dispatchEvent(new Event("admin_notifications_updated"));
-      });
-    });
+        if (response.ok) {
+          // 2. ONLY update local state AFTER the server confirms success
+          setNotifications(prev => {
+            const updated = prev.map(n => ({ ...n, isRead: true }));
+            // 3. Update localStorage immediately
+            localStorage.setItem("admin_notifications", JSON.stringify(updated));
+            return updated;
+          });
+          
+          window.dispatchEvent(new Event("admin_notifications_updated"));
+        }
+      } catch (err) {
+        console.error("Failed to sync read status:", err);
+      }
+    }
+  };
 
-    return () => {
-      if (stompClient && stompClient.connected) stompClient.disconnect();
-    };
-  }, []);
+  markNotificationsAsRead();
+}, [showDropdown]);
+
+useEffect(() => {
+  const socket = new SockJS("http://localhost:8080/ws-notifications");
+  const stompClient = Stomp.over(socket);
+  stompClient.debug = null;
+
+  const loadFromDb = async () => {
+    try {
+      const response = await fetch("http://localhost:8080/api/notifications/ADMIN");
+      const data = await response.json();
+      setNotifications(data);
+      // Synchronize localStorage as a backup
+      localStorage.setItem("admin_notifications", JSON.stringify(data));
+      // Tell other components (like AdminNotificationPage) to refresh
+      window.dispatchEvent(new Event("admin_notifications_updated"));
+    } catch (err) {
+      console.error("Fetch failed", err);
+    }
+  };
+
+  stompClient.connect({}, () => {
+    stompClient.subscribe("/topic/admin-notifications", () => {
+      // Instead of manual JSON parsing, just pull the fresh list from DB
+      loadFromDb();
+    });
+  });
+
+  // Load initial data on mount
+  loadFromDb();
+
+  return () => {
+    if (stompClient && stompClient.connected) stompClient.disconnect();
+  };
+}, []);
 
   const clearNotifications = () => {
     setNotifications([]);
@@ -139,9 +163,9 @@ const Header = ({ setActiveTab, onMenuClick }) => {
                 {notifications.length === 0 ? (
                   <div className="p-8 text-center text-slate-400 text-sm italic">No history found</div>
                 ) : (
-                  notifications.map((n) => (
+                  notifications.map((n,index) => (
                     <div 
-                      key={n.id} 
+                      key={n._id || n.id || index} 
                       className={`p-4 border-b border-slate-50 transition-colors ${!n.isRead ? 'bg-orange-50/80' : 'bg-white'} hover:bg-slate-50`}
                     >
                       <div className="flex gap-3">
