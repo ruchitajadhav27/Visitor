@@ -1,6 +1,6 @@
 // src/Components/admin/Sidebar.jsx
 import React from "react";
-import { FaThLarge, FaCalendarCheck, FaUsers, FaSignOutAlt, FaCalendarAlt, FaIdCard, FaTimes } from "react-icons/fa";
+import { FaThLarge, FaCalendarCheck, FaUsers, FaSignOutAlt, FaCalendarAlt, FaIdCard, FaTimes ,FaProjectDiagram } from "react-icons/fa";
 import logo2 from "../../assets/logo2.png";
 
 const Sidebar = ({ activeTab, setActiveTab, onLogout, isOpen, setIsOpen }) => {
@@ -8,6 +8,7 @@ const Sidebar = ({ activeTab, setActiveTab, onLogout, isOpen, setIsOpen }) => {
     { id: "dashboard", label: "Dashboard", icon: <FaThLarge /> },
     { id: "slots", label: "Manage Slots", icon: <FaCalendarAlt /> },
     { id: "schedule", label: "Schedule Meeting", icon: <FaCalendarCheck /> },
+    { id: "internal-log", label: "Internal Logs", icon: <FaProjectDiagram /> },
     { id: "management", label: "Visitor Management", icon: <FaUsers /> },
     { id: "history", label: "Visitor History", icon: <FaIdCard /> },
   ];
