@@ -1,20 +1,23 @@
 import React, { useState, useEffect, useRef } from "react";
 import { 
   FaBell, FaUserCircle, FaCheckCircle, FaTimesCircle, 
-  FaArrowRight, FaExclamationTriangle, FaBars 
+  FaArrowRight, FaExclamationTriangle, FaBars ,FaUser, FaSignOutAlt
 } from "react-icons/fa";
 import SockJS from "sockjs-client";
 import Stomp from "stompjs";
 import { useNavigate } from "react-router-dom";
 
-const Header = ({ setActiveTab, onMenuClick }) => {
+const Header = ({ setActiveTab, onMenuClick , onLogout}) => {
   const userEmail = localStorage.getItem("userEmail");
   const navigate = useNavigate();
+  
   
   // 1. Initialize notifications as an empty array (No longer using localStorage here)
   const [notifications, setNotifications] = useState([]);
   const [showDropdown, setShowDropdown] = useState(false);
+  const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const dropdownRef = useRef(null);
+  const profileRef = useRef(null);
   const stompClientRef = useRef(null);
   const subscriptionRef = useRef(null);
 
@@ -58,16 +61,35 @@ const Header = ({ setActiveTab, onMenuClick }) => {
     };
   }, [userEmail]);
 
-  // 4. Outside Click Handler
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setShowDropdown(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+    // Handle Logout Logic
+  const handleLogout = () => {
+    // 1. Clear sensitive data
+    localStorage.removeItem("userEmail");
+    localStorage.removeItem("token");
+    localStorage.removeItem("admin_notifications");
+    // 2. Redirect to login
+  // 3. Call the central logout logic from props
+    if (onLogout) {
+      onLogout(); 
+    } else {
+      // Fallback if prop isn't provided
+      navigate("/login");
+    }
+  };
+
+ // Outside Click Handler
+ useEffect(() => {
+     const handleClickOutside = (event) => {
+       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+         setShowDropdown(false);
+       }
+       if (profileRef.current && !profileRef.current.contains(event.target)) {
+         setShowProfileDropdown(false);
+       }
+     };
+     document.addEventListener("mousedown", handleClickOutside);
+     return () => document.removeEventListener("mousedown", handleClickOutside);
+   }, []);
 
   // 5. Mark as read in DB when dropdown closes
   useEffect(() => {
@@ -225,14 +247,41 @@ const Header = ({ setActiveTab, onMenuClick }) => {
             <span className="text-[12px] md:text-sm font-bold text-[#0F172A]">User Portal</span>
             <span className="text-[9px] md:text-[10px] font-medium text-slate-400 uppercase tracking-wider line-clamp-1">Verified Visitor</span>
           </div>
-          <div className="relative w-9 h-9 md:w-10 md:h-10 rounded-xl bg-[#0F172A] flex items-center justify-center shadow-md flex-shrink-0">
-            <FaUserCircle className="text-xl md:text-2xl text-white" />
-            <div className="absolute -top-1 -right-1 w-2.5 h-2.5 md:w-3 md:h-3 bg-emerald-500 rounded-full border-2 border-white"></div>
-          </div>
-        </div>
-      </div>
-    </header>
-  );
-};
-
-export default Header;
+       <div className="relative" ref={profileRef}>
+                   <button 
+                     onClick={() => setShowProfileDropdown(!showProfileDropdown)}
+                     className="relative w-10 h-10 rounded-xl bg-[#0F172A] flex items-center justify-center shadow-md hover:scale-105 transition-transform"
+                   >
+                     <FaUserCircle className="text-2xl text-white" />
+                     <div className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full border-2 border-white"></div>
+                   </button>
+       
+                   {/* Profile Dropdown Menu */}
+                   {showProfileDropdown && (
+                     <div className="absolute right-0 mt-3 w-48 bg-white border border-slate-100 shadow-2xl rounded-2xl overflow-hidden z-50 py-2">
+                       <div className="px-4 py-2 border-b border-slate-50 mb-1">
+                         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Account</p>
+                       </div>
+                       
+                       <button className="w-full flex items-center gap-3 px-4 py-3 text-sm text-slate-600 hover:bg-slate-50 hover:text-[#0F172A] transition-colors">
+                         <FaUser className="text-[#E25A45]" />
+                         <span>My Profile</span>
+                       </button>
+       
+                       <button 
+                         onClick={handleLogout}
+                         className="w-full flex items-center gap-3 px-4 py-3 text-sm text-red-500 hover:bg-red-50 transition-colors font-semibold"
+                       >
+                         <FaSignOutAlt />
+                         <span>Logout</span>
+                       </button>
+                     </div>
+                   )}
+                 </div>
+               </div>
+             </div>
+           </header>
+         );
+       };
+       
+       export default Header;

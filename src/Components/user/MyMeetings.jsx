@@ -21,7 +21,7 @@ const MyMeetings = () => {
   purpose: "", whomToMeet: "", idProof: "", visitorPhoto: "" // Add photo here
 });
 
-  const statuses = ["All", "Pending", "Approved", "Declined"];
+  const statuses = ["All", "Pending", "Approved", "Declined" ,"Visited", "Not Visited"];
 
   const fetchMeetings = useCallback(async () => {
     const userEmail = localStorage.getItem("userEmail");
@@ -144,11 +144,27 @@ const handleSaveEdit = async (e) => {
 };
 
   const filteredMeetings = meetings.filter((m) => {
-    const matchesTab = activeFilter === "All" || (m.status || "Pending") === activeFilter;
-    const search = searchQuery.toLowerCase();
-    const formattedId = formatMeetingId(m.id).toLowerCase();
-    return matchesTab && (m.whomToMeet?.toLowerCase().includes(search) || formattedId.includes(search));
-  });
+  const meetingStatus = m.status || "Pending";
+  
+  // Logic to handle "Not Visited" filter which might match "No Visited" in DB
+  let matchesTab = activeFilter === "All";
+  if (!matchesTab) {
+    if (activeFilter === "Not Visited") {
+      matchesTab = meetingStatus === "Not Visited" || meetingStatus === "No Visited";
+    } else {
+      matchesTab = meetingStatus === activeFilter;
+    }
+  }
+
+  const search = searchQuery.toLowerCase();
+  const formattedId = formatMeetingId(m.id).toLowerCase();
+  
+  return matchesTab && (
+    m.whomToMeet?.toLowerCase().includes(search) || 
+    formattedId.includes(search) ||
+    m.visitorName?.toLowerCase().includes(search) // Added name search for better UX
+  );
+});
 
   const inputStyle = "w-full bg-slate-50 border border-slate-200 rounded-xl px-10 py-3 text-sm outline-none focus:border-[#E25A45]";
 
@@ -166,20 +182,20 @@ const handleSaveEdit = async (e) => {
         </div>
       </div>
        
-       <div className="flex gap-2 overflow-x-auto no-scrollbar px-2">
-      
+       {/* Filter Tabs */}
+      <div className="grid grid-cols-3 md:flex gap-2 mb-6">
         {statuses.map((tab) => (
           <button
-  key={tab}
-  onClick={() => setActiveFilter(tab)}
-  className={`px-2 py-2 whitespace-nowrap flex-shrink-0 rounded-lg text-xs font-semibold border transition-all ${
-    activeFilter === tab
-      ? "bg-[#E25A45] text-white border-[#E25A45]"
-      : "bg-white text-slate-600 border-slate-200"
-  }`}
->
-  {tab}
-</button>
+            key={tab}
+            onClick={() => setActiveFilter(tab)}
+            className={`px-2 py-2 md:px-5 md:py-2 rounded-lg text-[10px] md:text-xs font-semibold border transition-all truncate ${
+              activeFilter === tab 
+                ? "bg-[#E25A45] text-white border-[#E25A45]" 
+                : "bg-white text-slate-600 border-slate-200"
+            }`}
+          >
+            {tab}
+          </button>
         ))}
       </div>
 
@@ -187,50 +203,65 @@ const handleSaveEdit = async (e) => {
 <div className="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
   <div className="overflow-x-auto">
     <table className="w-full text-left text-sm">
-      <thead className="bg-slate-50 border-b border-slate-100">
-        <tr>
-          <th className="px-6 py-4 font-bold text-slate-700">Meeting ID</th>
-          <th className="px-6 py-4 font-bold text-slate-700">Visitor</th>
-          <th className="px-6 py-4 font-bold text-slate-700">Host</th>
-          <th className="px-6 py-4 font-bold text-slate-700">Time In</th>
-          <th className="px-6 py-4 font-bold text-slate-700">Time Out</th>
-          <th className="px-6 py-4 font-bold text-slate-700 text-center">Status</th>
-          <th className="px-6 py-4 font-bold text-slate-700 text-center">Actions</th>
-        </tr>
-      </thead>
+  <thead className="bg-slate-50 border-b border-slate-100">
+    <tr>
+      <th className="px-6 py-4 font-bold text-slate-700">Meeting ID</th>
+      {/* Visitor column removed */}
+      <th className="px-6 py-4 font-bold text-slate-700">Host</th>
+      <th className="px-6 py-4 font-bold text-slate-700">Date</th> {/* Added Date */}
+      <th className="px-6 py-4 font-bold text-slate-700">Purpose</th> {/* Added Purpose */}
+      <th className="px-6 py-4 font-bold text-slate-700">Time In</th>
+      <th className="px-6 py-4 font-bold text-slate-700">Time Out</th>
+      <th className="px-6 py-4 font-bold text-slate-700 text-center">Status</th>
+      <th className="px-6 py-4 font-bold text-slate-700 text-center">Actions</th>
+    </tr>
+  </thead>
 
-      <tbody className="divide-y divide-slate-50">
-        {filteredMeetings.map((meeting) => (
-          <tr key={meeting.id} className="hover:bg-slate-50/50 transition-colors">
-            <td className="px-6 py-4 font-bold text-[#E25A45]">
-              {formatMeetingId(meeting.id)}
-            </td>
-            <td className="px-6 py-4 font-medium">{meeting.visitorName}</td>
-            <td className="px-6 py-4 font-medium">{meeting.whomToMeet}</td>
-            <td className="px-6 py-4 text-emerald-600 font-bold">{meeting.timeIn || "--:--"}</td>
-            <td className="px-6 py-4 text-amber-600 font-bold">{meeting.timeOut || "--:--"}</td>
-            <td className="px-6 py-4 text-center">
-              <span className={`px-3 py-1 rounded-full text-[10px] font-bold border ${getStatusStyles(meeting.status || "Pending")}`}>
-                {meeting.status || "Pending"}
-              </span>
-            </td>
-            <td className="px-6 py-4">
-              <div className="flex justify-center gap-2">
-                <button onClick={() => handleEditClick(meeting)}
-                  className="p-2 text-slate-400 hover:text-amber-500 hover:bg-amber-50 rounded-lg">
-                  <FaEdit/>
-                </button>
+  <tbody className="divide-y divide-slate-50">
+    {filteredMeetings.map((meeting) => (
+      <tr key={meeting.id} className="hover:bg-slate-50/50 transition-colors">
+        <td className="px-6 py-4 font-bold text-[#E25A45]">
+          {formatMeetingId(meeting.id)}
+        </td>
+        {/* Visitor name <td> removed */}
+        <td className="px-6 py-4 font-medium">{meeting.whomToMeet}</td>
+        
+        {/* New Date Column */}
+        <td className="px-6 py-4 text-slate-600 font-medium">
+          {meeting.date || "N/A"}
+        </td>
 
-                <button onClick={() => handleDelete(meeting)}
-                  className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg">
-                  <FaTrashAlt/>
-                </button>
-              </div>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+        {/* New Purpose Column - includes a max-width to keep things tidy */}
+        <td className="px-6 py-4 text-slate-500 italic max-w-[200px] truncate">
+          {meeting.purpose || "No purpose stated"}
+        </td>
+
+        <td className="px-6 py-4 text-emerald-600 font-bold">{meeting.timeIn || "--:--"}</td>
+        <td className="px-6 py-4 text-amber-600 font-bold">{meeting.timeOut || "--:--"}</td>
+        
+        <td className="px-6 py-4 text-center">
+          <span className={`px-3 py-1 rounded-full text-[10px] font-bold border ${getStatusStyles(meeting.status || "Pending")}`}>
+            {meeting.status || "Pending"}
+          </span>
+        </td>
+        
+        <td className="px-6 py-4">
+          <div className="flex justify-center gap-2">
+            <button onClick={() => handleEditClick(meeting)}
+              className="p-2 text-slate-400 hover:text-amber-500 hover:bg-amber-50 rounded-lg">
+              <FaEdit/>
+            </button>
+
+            <button onClick={() => handleDelete(meeting)}
+              className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg">
+              <FaTrashAlt/>
+            </button>
+          </div>
+        </td>
+      </tr>
+    ))}
+  </tbody>
+</table>
   </div>
 </div>
 

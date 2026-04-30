@@ -23,6 +23,7 @@ const Layout = ({ children, activeTab, setActiveTab, onLogout }) => {
         <Header 
           setActiveTab={setActiveTab} 
           onMenuClick={() => setIsSidebarOpen(true)} 
+          onLogout={onLogout}
         />
         
         <main className="flex-1 overflow-y-auto p-6 md:p-10 mt-20 bg-[#F8FAFC]">

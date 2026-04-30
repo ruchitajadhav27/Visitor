@@ -1,17 +1,39 @@
 // src/Components/admin/Header.jsx
 import React, { useState, useEffect, useRef } from "react";
-import { FaBell, FaUserCircle, FaCalendarAlt, FaArrowRight, FaBars } from "react-icons/fa";
+import { FaBell, FaUserCircle, FaCalendarAlt, FaArrowRight, FaBars , FaSignOutAlt, FaUser } from "react-icons/fa";
+import { useNavigate } from "react-router-dom";
 import SockJS from "sockjs-client";
 import Stomp from "stompjs";
 
-const Header = ({ setActiveTab, onMenuClick }) => {
+const Header = ({ setActiveTab, onMenuClick , onLogout}) => {
+  const navigate = useNavigate();
+
   const [notifications, setNotifications] = useState(() => {
     const saved = localStorage.getItem("admin_notifications");
     return saved ? JSON.parse(saved) : [];
   });
   
   const [showDropdown, setShowDropdown] = useState(false);
+  const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const dropdownRef = useRef(null);
+  const profileRef = useRef(null);
+
+
+  // Handle Logout Logic
+  const handleLogout = () => {
+    // 1. Clear sensitive data
+    localStorage.removeItem("userEmail");
+    localStorage.removeItem("token");
+    localStorage.removeItem("admin_notifications");
+    // 2. Redirect to login
+  // 3. Call the central logout logic from props
+    if (onLogout) {
+      onLogout(); 
+    } else {
+      // Fallback if prop isn't provided
+      navigate("/login");
+    }
+  };
 
   // Persistence
   useEffect(() => {
@@ -19,10 +41,13 @@ const Header = ({ setActiveTab, onMenuClick }) => {
   }, [notifications]);
 
   // Outside Click Handler
-  useEffect(() => {
+useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setShowDropdown(false);
+      }
+      if (profileRef.current && !profileRef.current.contains(event.target)) {
+        setShowProfileDropdown(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -212,9 +237,37 @@ useEffect(() => {
             <span className="text-sm font-bold text-[#0F172A]">Admin Panel</span>
             <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">Super Operator</span>
           </div>
-          <div className="relative w-10 h-10 rounded-xl bg-[#0F172A] flex items-center justify-center shadow-md">
-            <FaUserCircle className="text-2xl text-white" />
-            <div className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full border-2 border-white"></div>
+
+          <div className="relative" ref={profileRef}>
+            <button 
+              onClick={() => setShowProfileDropdown(!showProfileDropdown)}
+              className="relative w-10 h-10 rounded-xl bg-[#0F172A] flex items-center justify-center shadow-md hover:scale-105 transition-transform"
+            >
+              <FaUserCircle className="text-2xl text-white" />
+              <div className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full border-2 border-white"></div>
+            </button>
+
+            {/* Profile Dropdown Menu */}
+            {showProfileDropdown && (
+              <div className="absolute right-0 mt-3 w-48 bg-white border border-slate-100 shadow-2xl rounded-2xl overflow-hidden z-50 py-2">
+                <div className="px-4 py-2 border-b border-slate-50 mb-1">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Account</p>
+                </div>
+                
+                <button className="w-full flex items-center gap-3 px-4 py-3 text-sm text-slate-600 hover:bg-slate-50 hover:text-[#0F172A] transition-colors">
+                  <FaUser className="text-[#E25A45]" />
+                  <span>My Profile</span>
+                </button>
+
+                <button 
+                  onClick={handleLogout}
+                  className="w-full flex items-center gap-3 px-4 py-3 text-sm text-red-500 hover:bg-red-50 transition-colors font-semibold"
+                >
+                  <FaSignOutAlt />
+                  <span>Logout</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>
