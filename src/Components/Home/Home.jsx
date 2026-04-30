@@ -155,9 +155,55 @@ const CourseCardsSection = () => {
 };
 
 export default function Home() {
-  const [form, setForm] = useState({ firstName: "", lastName: "", mobile: "", email: "", message: "" });
+  const [form, setForm] = useState({ 
+    firstName: "", 
+    lastName: "", 
+    mobile: "", 
+    email: "", 
+    message: "" 
+  });
+  
+  // State for UI feedback
+  const [loading, setLoading] = useState(false);
+
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
-  const handleSubmit = (e) => { e.preventDefault(); alert("Enquiry Sent Successfully!"); };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    
+    // Basic validation
+    if (!form.email || !form.message) {
+      alert("Please fill in at least your email and message.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const response = await fetch("http://localhost:8080/api/contact/send", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(form),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        alert("Enquiry Sent Successfully!");
+        // Clear the form after success
+        setForm({ firstName: "", lastName: "", mobile: "", email: "", message: "" });
+      } else {
+        alert("Server Error: " + (data.error || "Failed to send message"));
+      }
+    } catch (error) {
+      console.error("Connection Error:", error);
+      alert("Could not connect to the server. Please ensure the backend is running.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen w-full bg-white">
@@ -170,17 +216,53 @@ export default function Home() {
         <h2 className="text-center text-3xl md:text-4xl font-bold mb-8 md:mb-12 text-gray-900">Send us a message</h2>
         <div className="max-w-4xl mx-auto space-y-4 md:space-y-8">
           <div className="grid md:grid-cols-2 gap-4 md:gap-8">
-            <input className="border-2 px-5 py-3 md:px-6 md:py-4 rounded-xl md:rounded-2xl w-full outline-none focus:border-orange-500 transition-colors" name="firstName" placeholder="First Name" onChange={handleChange} />
-            <input className="border-2 px-5 py-3 md:px-6 md:py-4 rounded-xl md:rounded-2xl w-full outline-none focus:border-orange-500 transition-colors" name="lastName" placeholder="Last Name" onChange={handleChange} />
+            <input 
+              className="border-2 px-5 py-3 md:px-6 md:py-4 rounded-xl md:rounded-2xl w-full outline-none focus:border-orange-500 transition-colors" 
+              name="firstName" 
+              value={form.firstName} // Bind value for clearing
+              placeholder="First Name" 
+              onChange={handleChange} 
+            />
+            <input 
+              className="border-2 px-5 py-3 md:px-6 md:py-4 rounded-xl md:rounded-2xl w-full outline-none focus:border-orange-500 transition-colors" 
+              name="lastName" 
+              value={form.lastName}
+              placeholder="Last Name" 
+              onChange={handleChange} 
+            />
           </div>
           <div className="grid md:grid-cols-2 gap-4 md:gap-8">
-            <input className="border-2 px-5 py-3 md:px-6 md:py-4 rounded-xl md:rounded-2xl w-full outline-none focus:border-orange-500 transition-colors" name="mobile" placeholder="Mobile" onChange={handleChange} />
-            <input className="border-2 px-5 py-3 md:px-6 md:py-4 rounded-xl md:rounded-2xl w-full outline-none focus:border-orange-500 transition-colors" name="email" placeholder="Email" onChange={handleChange} />
+            <input 
+              className="border-2 px-5 py-3 md:px-6 md:py-4 rounded-xl md:rounded-2xl w-full outline-none focus:border-orange-500 transition-colors" 
+              name="mobile" 
+              value={form.mobile}
+              placeholder="Mobile" 
+              onChange={handleChange} 
+            />
+            <input 
+              className="border-2 px-5 py-3 md:px-6 md:py-4 rounded-xl md:rounded-2xl w-full outline-none focus:border-orange-500 transition-colors" 
+              name="email" 
+              type="email"
+              value={form.email}
+              placeholder="Email" 
+              onChange={handleChange} 
+            />
           </div>
-          <textarea className="w-full border-2 px-5 py-3 md:px-6 md:py-4 rounded-xl md:rounded-2xl outline-none focus:border-orange-500 transition-colors" rows="5" name="message" placeholder="Message" onChange={handleChange}></textarea>
+          <textarea 
+            className="w-full border-2 px-5 py-3 md:px-6 md:py-4 rounded-xl md:rounded-2xl outline-none focus:border-orange-500 transition-colors" 
+            rows="5" 
+            name="message" 
+            value={form.message}
+            placeholder="Message" 
+            onChange={handleChange}
+          ></textarea>
           <div className="flex justify-center pt-4 md:pt-6">
-            <button onClick={handleSubmit} className="w-full md:w-auto bg-orange-500 text-white px-10 md:px-16 py-3 md:py-4 rounded-xl md:rounded-2xl text-lg md:text-xl font-bold flex items-center justify-center gap-4 hover:bg-orange-600 transition-all active:scale-95">
-              Send <ArrowRight />
+            <button 
+              onClick={handleSubmit} 
+              disabled={loading}
+              className={`w-full md:w-auto bg-orange-500 text-white px-10 md:px-16 py-3 md:py-4 rounded-xl md:rounded-2xl text-lg md:text-xl font-bold flex items-center justify-center gap-4 hover:bg-orange-600 transition-all active:scale-95 ${loading ? 'opacity-70 cursor-not-allowed' : ''}`}
+            >
+              {loading ? "Sending..." : "Send"} <ArrowRight />
             </button>
           </div>
         </div>
