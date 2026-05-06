@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { FaCalendarAlt, FaPlus, FaTrashAlt, FaClock, FaCheckCircle, FaBriefcase, FaUserCircle } from "react-icons/fa";
+import toast, { Toaster } from "react-hot-toast";
 
 const ManageSlots = () => {
   const [selectedDate, setSelectedDate] = useState("");
@@ -93,32 +94,92 @@ const ManageSlots = () => {
     const hours12 = hours % 12 || 12;
     const formattedTime = `${String(hours12).padStart(2, '0')}:${minutes} ${period}`;
 
+    const loadingToast = toast.loading("Creating your slot...");
+
     try {
       await axios.post("http://localhost:8080/api/appointments/slots", {
         date: selectedDate,
         timeIn: formattedTime 
       });
-      alert("Slot created successfully!");
+      toast.success("Slot created successfully!", { id: loadingToast });
       setTimeInput("");
       fetchSlots(); // Re-fetches and triggers the sort again
     } catch (err) {
-      alert("Error adding slot.");
+      toast.error("Failed to add slot. Please try again.", { id: loadingToast });
     }
   };
 
-  const handleDeleteSlot = async (slotId) => {
-    if (window.confirm("Delete this time slot?")) {
-      try {
-        await axios.delete(`http://localhost:8080/api/appointments/${slotId}`);
-        setSlots(prev => prev.filter(s => s.id !== slotId && s._id !== slotId));
-      } catch (error) {
-        console.error("Delete error:", error);
-      }
-    }
-  };
+  const handleDeleteSlot = (slotId) => {
+  toast((t) => (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm font-semibold text-white">
+        Are you sure you want to delete this slot?
+      </p>
+      <div className="flex justify-end gap-2">
+        <button
+          onClick={() => toast.dismiss(t.id)}
+          className="px-3 py-1 text-[10px] uppercase font-bold text-slate-400 hover:text-white transition-colors"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={async () => {
+            toast.dismiss(t.id);
+            executeDelete(slotId);
+          }}
+          className="px-3 py-1 bg-red-500 text-[10px] uppercase font-bold text-white rounded-lg hover:bg-red-600 transition-colors"
+        >
+          Delete
+        </button>
+      </div>
+    </div>
+  ), {
+    duration: 6000, // Give them 6 seconds to decide
+    position: 'top-center',
+    style: {
+      background: '#0F172A', // Matches your theme
+      minWidth: '300px',
+    },
+  });
+};
+
+// Separate the actual API logic
+const executeDelete = async (slotId) => {
+  const deletingToast = toast.loading("Deleting slot...");
+  try {
+    await axios.delete(`http://localhost:8080/api/appointments/${slotId}`);
+    setSlots((prev) => prev.filter((s) => s.id !== slotId && s._id !== slotId));
+    toast.success("Slot removed successfully.", { id: deletingToast });
+  } catch (error) {
+    toast.error("Error deleting slot.", { id: deletingToast });
+    console.error("Delete error:", error);
+  }
+};
 
   return (
     <div className="space-y-6 md:space-y-8 animate-fadeIn px-2 md:px-0" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+      {/* 5. Add the Toaster component at the top level */}
+     <Toaster 
+  position="top-right"
+  reverseOrder={false}
+  gutter={12}
+  toastOptions={{
+    style: {
+      marginRight: '-10px', // Pulls it closer to the right edge
+      fontFamily: "'Montserrat', sans-serif",
+      fontWeight: '600',
+      fontSize: '14px',
+      borderRadius: '16px 0px 0px 16px', // Rounded only on the left side for a "drawer" look
+      background: '#0F172A',
+      color: '#fff',
+      padding: '20px',
+      boxShadow: '-10px 0px 30px rgba(0,0,0,0.2)', // Shadow cast to the left
+      border: '1px solid rgba(255, 255, 255, 0.1)',
+      borderRight: 'none', // Remove border on the edge touching the screen
+    },
+  }} 
+/>
+
       {/* Header Section */}
       <div>
         <h1 className="text-2xl md:text-3xl font-bold text-[#0F172A]">
@@ -127,10 +188,13 @@ const ManageSlots = () => {
         <p className="text-slate-500 text-xs md:text-sm font-medium mt-1">Add or remove time slots for user appointments.</p>
       </div>
 
+
+      
+
       {/* --- INTERVIEW INFO SECTION --- */}
       <div className="bg-slate-50/50 p-5 md:p-8 rounded-[1.5rem] md:rounded-[2.5rem] border border-slate-100 shadow-sm">
         <div className="flex items-center justify-between mb-6">
-          <h3 className="text-xs md:text-sm font-black text-[#0F172A] uppercase tracking-widest flex items-center gap-2">
+          <h3 className="text-base md:text-lg font-bold text-[#0F172A] mb-6 flex items-center gap-3">
             <FaBriefcase className="text-[#E25A45]" /> User Interview Info
           </h3>
           <span className="bg-[#E25A45] text-white text-[9px] md:text-[10px] font-bold px-3 py-1 rounded-full">
@@ -142,7 +206,7 @@ const ManageSlots = () => {
           {bookedMeetings
             .filter(m => m.purpose?.includes("INTERVIEW_REQUEST"))
             .map((interview) => (
-              <div key={interview.id} className="bg-white p-5 md:p-6 rounded-2xl shadow-sm border border-slate-100 hover:border-[#E25A45] transition-all group">
+              <div key={interview.id || interview._id} className="bg-white p-5 md:p-6 rounded-2xl shadow-sm border border-slate-100 hover:border-[#E25A45] transition-all group">
                 <div className="flex justify-between items-start mb-4">
                   <div className="w-10 h-10 bg-slate-100 rounded-xl flex items-center justify-center text-slate-400 group-hover:bg-[#E25A45]/10 group-hover:text-[#E25A45] transition-colors">
                     <FaUserCircle size={20} />
@@ -155,7 +219,7 @@ const ManageSlots = () => {
                 <div>
                   <h4 className="font-bold text-[#0F172A] text-sm">{interview.visitorName}</h4>
                   <p className="text-[11px] md:text-xs text-slate-500 font-medium truncate mt-1">
-                    {interview.purpose.split(":")[1]}
+                    {interview.purpose?.split(":")[1] || "Interview"}
                   </p>
                 </div>
               </div>

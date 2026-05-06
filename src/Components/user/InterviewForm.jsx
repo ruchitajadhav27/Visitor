@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { FaBriefcase, FaCalendarAlt, FaClock, FaPaperPlane, FaUser, FaEnvelope, FaPhone } from "react-icons/fa";
+import toast, { Toaster } from "react-hot-toast";
 
 const InterviewForm = () => {
   const [formData, setFormData] = useState({
@@ -13,29 +14,74 @@ const InterviewForm = () => {
   });
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
-    try {
-      await axios.post("http://localhost:8080/api/appointments/slots", {
-        date: formData.date,
-        timeIn: formData.time,
-        visitorName: formData.visitorName,
-        email: formData.email,
-        phone: formData.phone,
-        purpose: `INTERVIEW_REQUEST: ${formData.position}`,
-        whomToMeet: "HR / Interview Panel",
-        status: "Pending",
-        available: false 
-      });
-      
-      alert("Interview successfully scheduled! Admin has been notified.");
-      setFormData({ ...formData, phone: "", date: "", time: "", position: "" });
-    } catch (err) {
-      alert("Failed to send interview notification.");
-    }
-  };
+  e.preventDefault();
+
+  // --- STRICTOR VALIDATION ---
+  const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+  
+  if (!emailRegex.test(formData.email)) {
+    return toast.error("Please enter a valid email (e.g., .com, .in)");
+  }
+
+  // Blocking specific typo: .co
+  if (formData.email.toLowerCase().endsWith(".co")) {
+    return toast.error("Invalid Email: Did you mean .com?");
+  }
+
+  if (formData.phone.length !== 10) {
+    return toast.error("Phone number must be exactly 10 digits.");
+  }
+
+  // --- TOAST NOTIFICATION LOGIC ---
+  const schedulingToast = toast.loading("Scheduling your interview...");
+
+  try {
+    await axios.post("http://localhost:8080/api/appointments/slots", {
+      date: formData.date,
+      timeIn: formData.time,
+      visitorName: formData.visitorName,
+      email: formData.email,
+      phone: formData.phone,
+      purpose: `INTERVIEW_REQUEST: ${formData.position}`,
+      whomToMeet: "HR / Interview Panel",
+      status: "Pending",
+      available: false 
+    });
+    
+    // Success: Update the side-toast
+    toast.success("Interview Scheduled! Admin notified.", { id: schedulingToast });
+    
+    // Reset Form
+    setFormData({ ...formData, phone: "", date: "", time: "", position: "" });
+  } catch (err) {
+    // Error: Update the side-toast
+    toast.error("Failed to send notification.", { id: schedulingToast });
+  }
+};
 
   return (
     <div className="max-w-2xl mx-auto bg-white p-10 rounded-[2.5rem] shadow-xl border border-slate-100 mt-10">
+      <Toaster 
+                          position="top-right"
+                          reverseOrder={false}
+                          gutter={12}
+                          toastOptions={{
+                            style: {
+                              marginRight: '-10px', // Pulls it closer to the right edge
+                              fontFamily: "'Montserrat', sans-serif",
+                              fontWeight: '600',
+                              fontSize: '14px',
+                              borderRadius: '16px 0px 0px 16px', // Rounded only on the left side for a "drawer" look
+                              background: '#0F172A',
+                              color: '#fff',
+                              padding: '20px',
+                              boxShadow: '-10px 0px 30px rgba(0,0,0,0.2)', // Shadow cast to the left
+                              border: '1px solid rgba(255, 255, 255, 0.1)',
+                              borderRight: 'none', // Remove border on the edge touching the screen
+                            },
+                          }} 
+                        />
+
       <div className="mb-8">
         <h2 className="text-2xl font-bold text-[#0F172A]">Schedule <span className="text-[#E25A45]">Interview</span></h2>
         <p className="text-slate-500 text-sm">Fill in your details to inform the administration.</p>

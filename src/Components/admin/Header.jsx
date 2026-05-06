@@ -9,10 +9,15 @@ const Header = ({ setActiveTab, onMenuClick , onLogout}) => {
   const navigate = useNavigate();
 
   const [notifications, setNotifications] = useState(() => {
+  try {
     const saved = localStorage.getItem("admin_notifications");
-    return saved ? JSON.parse(saved) : [];
-  });
-  
+    const parsed = saved ? JSON.parse(saved) : [];
+    // This line guarantees that 'notifications' starts as an array
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (err) {
+    return [];
+  }
+});
   const [showDropdown, setShowDropdown] = useState(false);
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const dropdownRef = useRef(null);

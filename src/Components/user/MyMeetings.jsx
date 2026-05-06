@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useCallback } from "react";
 import axios from "axios";
+import { useLocation } from 'react-router-dom';
 import { 
   FaSearch, FaChevronLeft, FaChevronRight, FaEdit, 
   FaTrashAlt, FaEye, FaClock, FaTimes, FaUser, FaPhone, 
   FaEnvelope, FaMapMarkerAlt, FaBullseye, FaUserFriends 
 } from "react-icons/fa";
+import toast, { Toaster } from "react-hot-toast";
 
 const MyMeetings = () => {
   const [meetings, setMeetings] = useState([]);
@@ -47,6 +49,29 @@ const MyMeetings = () => {
     fetchSlots();
   }, [fetchMeetings]);
 
+  // --- NEW: EMAIL SYNC LOGIC ---
+useEffect(() => {
+  // 1. Check if the URL has "?reschedule=SOME_ID"
+  const params = new URLSearchParams(window.location.search);
+  const rescheduleId = params.get("reschedule");
+
+  // 2. If ID exists and we have already fetched the meetings list
+  if (rescheduleId && meetings.length > 0) {
+    // 3. Find the specific meeting in your state
+    const meetingToEdit = meetings.find(
+      (m) => (m._id || m.id) === rescheduleId
+    );
+
+    if (meetingToEdit) {
+      // 4. Trigger your existing edit function automatically
+      handleEditClick(meetingToEdit);
+
+      // 5. Clean up the URL (removes "?reschedule=ID" so the modal doesn't re-open on refresh)
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }
+}, [meetings]); // This runs every time the 'meetings' list is updated
+
   // FIX: Handles both numeric IDs and long strings to ensure "MTG-001" format
   const formatMeetingId = (id) => {
     if (!id) return "MTG-000";
@@ -75,30 +100,58 @@ const MyMeetings = () => {
     }
   };
 
-  const handleDelete = async (meeting) => {
-  // Use _id for MongoDB or id for standard JPA
+ const handleDelete = async (meeting) => {
   const targetId = meeting._id || meeting.id;
 
   if (!targetId) {
-    alert("Error: Meeting ID not found.");
+    toast.error("Error: Meeting ID not found.");
     return;
   }
 
-  if (window.confirm("Are you sure you want to cancel this meeting?")) {
-    try {
-      // Point to your @PutMapping("/cancel/{id}")
-      await axios.put(`http://localhost:8080/api/appointments/cancel/${targetId}`);
-      
-      alert("Meeting cancelled and slot is now available!");
-      
-      // REFRESH BOTH: This removes the meeting from 'My Meetings' 
-      // and puts the slot back into the 'Available' list
-      fetchMeetings(); 
-      fetchSlots(); 
-    } catch (error) {
-      console.error("Cancellation failed:", error);
-      alert("Failed to cancel meeting.");
-    }
+  // Step 1: Trigger the custom confirmation toast
+  toast((t) => (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-2">
+        <FaTrashAlt className="text-[#E25A45]" />
+        <span className="text-sm">Cancel meeting <b>{formatMeetingId(meeting.id)}</b>?</span>
+      </div>
+      <div className="flex justify-end gap-2">
+        {/* Dismiss button */}
+        <button
+          onClick={() => toast.dismiss(t.id)}
+          className="px-3 py-1.5 text-[10px] font-bold text-slate-400 hover:text-slate-600 transition-colors"
+        >
+          BACK
+        </button>
+        {/* Confirm button */}
+        <button
+          onClick={() => {
+            toast.dismiss(t.id);
+            executeDeletion(targetId); // Calls the actual API logic
+          }}
+          className="px-4 py-1.5 bg-[#E25A45] text-white text-[10px] font-bold rounded-lg shadow-lg shadow-[#E25A45]/20 hover:scale-105 transition-all"
+        >
+          YES, CANCEL
+        </button>
+      </div>
+    </div>
+  ), {
+    duration: 6000, // Give them time to think
+    position: "top-right",
+  });
+};
+
+// Step 2: The actual API call logic
+const executeDeletion = async (targetId) => {
+  const cancelToast = toast.loading("Processing cancellation...");
+  try {
+    await axios.put(`http://localhost:8080/api/appointments/cancel/${targetId}`);
+    toast.success("Meeting cancelled successfully!", { id: cancelToast });
+    fetchMeetings();
+    fetchSlots();
+  } catch (error) {
+    console.error("Cancellation failed:", error);
+    toast.error("Failed to cancel meeting.", { id: cancelToast });
   }
 };
 
@@ -121,25 +174,31 @@ const MyMeetings = () => {
 const handleSaveEdit = async (e) => {
   e.preventDefault();
   const oldSlotId = editingMeeting._id || editingMeeting.id;
-  
-  // Logic: if user didn't pick a new slot, use the old one's ID
   const newSlotId = selectedSlot.id || oldSlotId; 
+
+  const updateToast = toast.loading("Updating appointment details...");
 
   try {
     const updatePayload = {
-      ...formData, // This MUST include visitorPhoto and address
+      ...formData,
       newSlotId: newSlotId 
     };
 
     await axios.put(`http://localhost:8080/api/appointments/reschedule/${oldSlotId}`, updatePayload);
     
+    toast.success("Appointment updated successfully!", { id: updateToast });
+    
     setShowEditModal(false);
     fetchMeetings();
     fetchSlots();
-    alert("Profile updated successfully!");
   } catch (error) {
     console.error("Update failed:", error);
-    alert("Update failed. Check if the image size is too large for the backend.");
+    // Custom error message for payload size issues
+    const errorMessage = error.response?.status === 413 
+      ? "Image size too large. Please use a smaller photo." 
+      : "Update failed. Please try again.";
+      
+    toast.error(errorMessage, { id: updateToast });
   }
 };
 
@@ -170,6 +229,27 @@ const handleSaveEdit = async (e) => {
 
   return (
     <div className="space-y-6" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+      <Toaster 
+                          position="top-right"
+                          reverseOrder={false}
+                          gutter={12}
+                          toastOptions={{
+                            style: {
+                              marginRight: '-10px', // Pulls it closer to the right edge
+                              fontFamily: "'Montserrat', sans-serif",
+                              fontWeight: '600',
+                              fontSize: '14px',
+                              borderRadius: '16px 0px 0px 16px', // Rounded only on the left side for a "drawer" look
+                              background: '#0F172A',
+                              color: '#fff',
+                              padding: '20px',
+                              boxShadow: '-10px 0px 30px rgba(0,0,0,0.2)', // Shadow cast to the left
+                              border: '1px solid rgba(255, 255, 255, 0.1)',
+                              borderRight: 'none', // Remove border on the edge touching the screen
+                            },
+                          }} 
+                        />
+
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <h1 className="text-2xl font-bold text-[#0F172A]">My <span className="text-[#E25A45]">Meetings</span></h1>
         <div className="relative w-full max-w-sm">
@@ -204,63 +284,68 @@ const handleSaveEdit = async (e) => {
   <div className="overflow-x-auto">
     <table className="w-full text-left text-sm">
   <thead className="bg-slate-50 border-b border-slate-100">
-    <tr>
-      <th className="px-6 py-4 font-bold text-slate-700">Meeting ID</th>
-      {/* Visitor column removed */}
-      <th className="px-6 py-4 font-bold text-slate-700">Host</th>
-      <th className="px-6 py-4 font-bold text-slate-700">Date</th> {/* Added Date */}
-      <th className="px-6 py-4 font-bold text-slate-700">Purpose</th> {/* Added Purpose */}
-      <th className="px-6 py-4 font-bold text-slate-700">Time In</th>
-      <th className="px-6 py-4 font-bold text-slate-700">Time Out</th>
-      <th className="px-6 py-4 font-bold text-slate-700 text-center">Status</th>
-      <th className="px-6 py-4 font-bold text-slate-700 text-center">Actions</th>
+  <tr>
+    <th className="px-6 py-4 font-bold text-slate-700">Meeting ID</th>
+    <th className="px-6 py-4 font-bold text-slate-700">Host</th>
+    <th className="px-6 py-4 font-bold text-slate-700">Date</th>
+    <th className="px-6 py-4 font-bold text-slate-700">Purpose</th>
+    <th className="px-6 py-4 font-bold text-slate-700">Time In</th>
+    <th className="px-6 py-4 font-bold text-slate-700">Time Out</th>
+    <th className="px-6 py-4 font-bold text-slate-700 text-center">Status</th>
+    <th className="px-6 py-4 font-bold text-slate-700 text-center">Actions</th>
+  </tr>
+</thead>
+  
+
+ <tbody className="divide-y divide-slate-50">
+  {filteredMeetings.map((meeting) => (
+    <tr key={meeting.id} className="hover:bg-slate-50/50 transition-colors">
+      <td className="px-6 py-4 font-bold text-[#E25A45] whitespace-nowrap">
+        {formatMeetingId(meeting.id)}
+      </td>
+      <td className="px-6 py-4 font-medium truncate max-w-[150px]">
+        {meeting.whomToMeet}
+      </td>
+      <td className="px-6 py-4 text-slate-600 font-medium whitespace-nowrap">
+        {meeting.date || "N/A"}
+      </td>
+      <td 
+        className="px-6 py-4 text-slate-600 font-medium max-w-[200px] truncate"
+        style={{ fontFamily: "'Montserrat', sans-serif" }}
+        title={meeting.purpose}
+      >
+        {meeting.purpose || "No purpose stated"}
+      </td>
+      <td className="px-6 py-4 text-emerald-600 font-bold whitespace-nowrap">
+        {meeting.timeIn || "--:--"}
+      </td>
+      <td className="px-6 py-4 text-amber-600 font-bold whitespace-nowrap">
+        {meeting.timeOut || "--:--"}
+      </td>
+      <td className="px-6 py-4 text-center">
+        <span className={`px-3 py-1 rounded-full text-[10px] font-bold border ${getStatusStyles(meeting.status || "Pending")}`}>
+          {meeting.status || "Pending"}
+        </span>
+      </td>
+      <td className="px-6 py-4">
+        <div className="flex justify-center gap-2">
+          <button 
+            onClick={() => handleEditClick(meeting)}
+            className="p-2 text-slate-400 hover:text-amber-500 hover:bg-amber-50 rounded-lg transition-colors"
+          >
+            <FaEdit />
+          </button>
+          <button 
+            onClick={() => handleDelete(meeting)}
+            className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+          >
+            <FaTrashAlt />
+          </button>
+        </div>
+      </td>
     </tr>
-  </thead>
-
-  <tbody className="divide-y divide-slate-50">
-    {filteredMeetings.map((meeting) => (
-      <tr key={meeting.id} className="hover:bg-slate-50/50 transition-colors">
-        <td className="px-6 py-4 font-bold text-[#E25A45]">
-          {formatMeetingId(meeting.id)}
-        </td>
-        {/* Visitor name <td> removed */}
-        <td className="px-6 py-4 font-medium">{meeting.whomToMeet}</td>
-        
-        {/* New Date Column */}
-        <td className="px-6 py-4 text-slate-600 font-medium">
-          {meeting.date || "N/A"}
-        </td>
-
-        {/* New Purpose Column - includes a max-width to keep things tidy */}
-        <td className="px-6 py-4 text-slate-500 italic max-w-[200px] truncate">
-          {meeting.purpose || "No purpose stated"}
-        </td>
-
-        <td className="px-6 py-4 text-emerald-600 font-bold">{meeting.timeIn || "--:--"}</td>
-        <td className="px-6 py-4 text-amber-600 font-bold">{meeting.timeOut || "--:--"}</td>
-        
-        <td className="px-6 py-4 text-center">
-          <span className={`px-3 py-1 rounded-full text-[10px] font-bold border ${getStatusStyles(meeting.status || "Pending")}`}>
-            {meeting.status || "Pending"}
-          </span>
-        </td>
-        
-        <td className="px-6 py-4">
-          <div className="flex justify-center gap-2">
-            <button onClick={() => handleEditClick(meeting)}
-              className="p-2 text-slate-400 hover:text-amber-500 hover:bg-amber-50 rounded-lg">
-              <FaEdit/>
-            </button>
-
-            <button onClick={() => handleDelete(meeting)}
-              className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg">
-              <FaTrashAlt/>
-            </button>
-          </div>
-        </td>
-      </tr>
-    ))}
-  </tbody>
+  ))}
+</tbody>
 </table>
   </div>
 </div>

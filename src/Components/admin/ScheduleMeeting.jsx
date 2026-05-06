@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import axios from "axios";
 import { FaUsers, FaCalendarAlt, FaClock, FaProjectDiagram, FaCheckCircle, FaChevronDown } from "react-icons/fa";
+import toast, { Toaster } from "react-hot-toast";
 
 const ScheduleTeamMeeting = () => {
   // Mock data for employees
@@ -28,38 +29,43 @@ const ScheduleTeamMeeting = () => {
     );
   };
 
-  const handleSubmit = async (e) => {
+ const handleSubmit = async (e) => {
   e.preventDefault();
   
   if (selectedEmployees.length === 0) {
-    alert("Please select at least one team member.");
+    toast.error("Please select at least one team member.");
     return;
   }
 
+  // Create a loading state toast that slides in from the side
+  const loadingToast = toast.loading("Broadcasting invites...");
   setLoading(true);
 
-  // --- ADD THIS LOGIC HERE ---
-  // We need to find the full objects from the employeeList for the selected emails
   const selectedDetails = employeeList
     .filter(emp => selectedEmployees.includes(emp.email))
     .map(emp => ({ name: emp.name, email: emp.email }));
 
   const payload = {
     projectName: formData.projectName,
-    selectedEmployees: selectedDetails, // Now this is defined!
+    selectedEmployees: selectedDetails,
     meetingDate: formData.meetingDate,
     startTime: formData.startTime
   };
 
   try {
     const response = await axios.post("http://localhost:8080/api/internal-meetings/schedule", payload);
-    alert("Success! Meeting broadcasted.");
+    
+    // Update the existing side toast to Success
+    toast.success("Success! Meeting broadcasted.", { id: loadingToast });
+    
     setFormData({ projectName: "", meetingDate: "", startTime: "" });
     setSelectedEmployees([]);
     setShowDropdown(false);
   } catch (error) {
     console.error("Meeting Broadcast Failed:", error);
-    alert("Failed to schedule meeting.");
+    
+    // Update the existing side toast to Error
+    toast.error("Failed to schedule meeting.", { id: loadingToast });
   } finally {
     setLoading(false);
   }
@@ -67,6 +73,29 @@ const ScheduleTeamMeeting = () => {
 
   return (
     <div className="max-w-4xl mx-auto p-6 animate-fadeIn" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+
+       {/* 5. Add the Toaster component at the top level */}
+           <Toaster 
+        position="top-right"
+        reverseOrder={false}
+        gutter={12}
+        toastOptions={{
+          style: {
+            marginRight: '-10px', // Pulls it closer to the right edge
+            fontFamily: "'Montserrat', sans-serif",
+            fontWeight: '600',
+            fontSize: '14px',
+            borderRadius: '16px 0px 0px 16px', // Rounded only on the left side for a "drawer" look
+            background: '#0F172A',
+            color: '#fff',
+            padding: '20px',
+            boxShadow: '-10px 0px 30px rgba(0,0,0,0.2)', // Shadow cast to the left
+            border: '1px solid rgba(255, 255, 255, 0.1)',
+            borderRight: 'none', // Remove border on the edge touching the screen
+          },
+        }} 
+      />
+
       <div className="mb-10 text-center md:text-left">
         <h1 className="text-3xl font-bold text-[#0F172A] tracking-tight">
           Internal <span className="text-[#E25A45]">Team Meeting</span>

@@ -6,6 +6,7 @@ import {
   FaMapMarkerAlt, FaVenusMars, FaBullseye, FaAlignLeft, 
   FaUserFriends, FaIdCard, FaShareAlt, FaCamera, FaPen, FaCheckCircle, FaTrash
 } from "react-icons/fa";
+import toast, { Toaster } from "react-hot-toast";
 
 const BookAppointment = () => {
   const webcamRef = useRef(null);
@@ -71,17 +72,23 @@ const BookAppointment = () => {
   };
 
   const handleResumeUpload = (e) => {
-    const file = e.target.files[0];
-    if (file && file.type === "application/pdf") {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setFormData({ ...formData, resumeFile: reader.result });
-      };
-      reader.readAsDataURL(file);
-    } else {
-      alert("Please upload a PDF file only.");
-    }
-  };
+  const file = e.target.files[0];
+  
+  if (file && file.type === "application/pdf") {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setFormData({ ...formData, resumeFile: reader.result });
+      // Success toast sliding from the right
+      toast.success("Resume attached successfully!");
+    };
+    reader.readAsDataURL(file);
+  } else {
+    // Error toast sliding from the right instead of alert
+    toast.error("Please upload a PDF file only.");
+    // Clear the input so the user can try again
+    e.target.value = "";
+  }
+};
 
   // --- NEW VALIDATION LOGIC ---
   const handlePhoneChange = (e) => {
@@ -92,41 +99,84 @@ const BookAppointment = () => {
   };
 
   const handleSave = async (e) => {
-    e.preventDefault();
+  e.preventDefault();
+  
+  // Validation Toasts
+  if (!selectedSlot) return toast.error("Please select a time slot");
+  
+  if (formData.phone.length !== 10) {
+    return toast.error("Phone number must be 10 digits.");
+  }
+
+ if (!formData.email || formData.email.trim() === "") {
+    return toast.error("Email is required.");
+  }
+
+  // 2. Stronger Regex
+  // This requires a format like: name@domain.extension (min 2 chars for extension)
+  const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+  
+  if (!emailRegex.test(formData.email)) {
+    return toast.error("Invalid email format (e.g., name@gmail.com)");
+  }
+  if (formData.email.toLowerCase().endsWith(".co")) {
+    return toast.error("Did you mean .com? Please check your email.");
+  }
+
+  if (!formData.whomToMeet) {
+    return toast.error("Whom do you want to meet?");
+  }
+
+  // Promise Toast: Animates "Saving" and updates to "Success" on the same card
+  const bookingToast = toast.loading("Processing your booking...");
+
+  try {
+    const payload = { ...formData, visitHistory };
+    await axios.put(`http://localhost:8080/api/appointments/book/${selectedSlot.id}`, payload);
     
-    // Professional Validation Checks
-    if (!selectedSlot) return alert("Please select a time slot");
+    // Update the existing side-toast to success
+    toast.success("Appointment Booked Successfully!", { id: bookingToast });
     
-    if (formData.phone.length !== 10) {
-        return alert("Invalid Phone Number: Please enter exactly 10 digits.");
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(formData.email)) {
-        return alert("Invalid Email: Please enter a valid email address.");
-    }
-
-    if (!formData.whomToMeet) {
-        return alert("Please select whom you want to meet.");
-    }
-
-    try {
-      const payload = { ...formData, visitHistory };
-      await axios.put(`http://localhost:8080/api/appointments/book/${selectedSlot.id}`, payload);
-      alert("Appointment Booked Successfully!");
-      setSelectedSlot(null);
-      setVisitHistory("");
-      fetchSlots();
-    } catch (err) {
-      alert("Booking failed. Please try again.");
-    }
-  };
+    // Reset states
+    setSelectedSlot(null);
+    setVisitHistory("");
+    setFormData({
+      visitorName: "", phone: "", email: "", address: "", gender: "Male",
+      purpose: "Business Meeting", description: "", whomToMeet: "",
+      idProof: "", reference: "Social Media", visitorPhoto: null, remark: "", resumeFile: ""
+    });
+    fetchSlots();
+  } catch (err) {
+    toast.error("Booking failed. Please try again.", { id: bookingToast });
+  }
+};
 
   const inputStyle = "w-full bg-slate-50 border border-slate-200 rounded-xl px-12 py-4 text-[#0F172A] outline-none focus:border-[#0F172A] focus:bg-white transition-all placeholder:text-slate-400";
   const iconStyle = "absolute left-4 top-1/2 -translate-y-1/2 text-[#0F172A]/60 group-focus-within:text-[#0F172A] transition-colors";
 
   return (
     <div className="space-y-8 animate-fadeIn pb-20" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+      <Toaster 
+                    position="top-right"
+                    reverseOrder={false}
+                    gutter={12}
+                    toastOptions={{
+                      style: {
+                        marginRight: '-10px', // Pulls it closer to the right edge
+                        fontFamily: "'Montserrat', sans-serif",
+                        fontWeight: '600',
+                        fontSize: '14px',
+                        borderRadius: '16px 0px 0px 16px', // Rounded only on the left side for a "drawer" look
+                        background: '#0F172A',
+                        color: '#fff',
+                        padding: '20px',
+                        boxShadow: '-10px 0px 30px rgba(0,0,0,0.2)', // Shadow cast to the left
+                        border: '1px solid rgba(255, 255, 255, 0.1)',
+                        borderRight: 'none', // Remove border on the edge touching the screen
+                      },
+                    }} 
+                  />
+      
       <div>
         <h1 className="text-3xl font-bold text-[#0F172A]">
           Book <span className="text-[#E25A45]">Appointment</span>

@@ -5,6 +5,7 @@ import {
   FaTrashAlt, FaEye, FaTimes, FaUserCircle, FaCheckCircle,
   FaUserTie, FaClock, FaIdBadge, FaCalendarAlt
 } from "react-icons/fa";
+import toast, { Toaster } from "react-hot-toast";
 
 const VisitorManagement = () => {
   const [visitors, setVisitors] = useState([]);
@@ -56,15 +57,25 @@ const VisitorManagement = () => {
   };
 
   const handleUpdateStatus = async () => {
-    try {
-      await axios.put(`http://localhost:8080/api/appointments/status/${editData.id}`, { status: editData.status });
-      setVisitors(prev => prev.map(v => v.id === editData.id ? { ...v, status: editData.status } : v));
-      setShowEditModal(false);
-      alert(`Status updated to ${editData.status}`);
-    } catch (error) {
-      alert("Failed to update status.");
-    }
-  };
+  // Create the loading toast immediately
+  const updateToast = toast.loading(`Updating status to ${editData.status}...`);
+
+  try {
+    await axios.put(`http://localhost:8080/api/appointments/status/${editData.id}`, { 
+      status: editData.status 
+    });
+
+    // Update local state
+    setVisitors(prev => prev.map(v => v.id === editData.id ? { ...v, status: editData.status } : v));
+    setShowEditModal(false);
+
+    // Replace loading toast with success
+    toast.success(`Status updated to ${editData.status}`, { id: updateToast });
+  } catch (error) {
+    // Replace loading toast with error
+    toast.error("Failed to update status.", { id: updateToast });
+  }
+};
 
   const handleViewDetails = (visitor, index) => {
     let photo = null;
@@ -78,7 +89,28 @@ const VisitorManagement = () => {
 
   return (
     <div className="p-4 md:p-0 md:space-y-6" style={{ fontFamily: "'Montserrat', sans-serif" }}>
-      
+       {/* 5. Add the Toaster component at the top level */}
+                 <Toaster 
+              position="top-right"
+              reverseOrder={false}
+              gutter={12}
+              toastOptions={{
+                style: {
+                  marginRight: '-10px', // Pulls it closer to the right edge
+                  fontFamily: "'Montserrat', sans-serif",
+                  fontWeight: '600',
+                  fontSize: '14px',
+                  borderRadius: '16px 0px 0px 16px', // Rounded only on the left side for a "drawer" look
+                  background: '#0F172A',
+                  color: '#fff',
+                  padding: '20px',
+                  boxShadow: '-10px 0px 30px rgba(0,0,0,0.2)', // Shadow cast to the left
+                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  borderRight: 'none', // Remove border on the edge touching the screen
+                },
+              }} 
+            />
+
       {/* Header Section */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
         <div>
