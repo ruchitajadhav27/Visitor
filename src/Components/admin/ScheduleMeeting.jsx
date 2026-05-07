@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import axios from "axios";
 import { FaUsers, FaCalendarAlt, FaClock, FaProjectDiagram, FaCheckCircle, FaChevronDown } from "react-icons/fa";
 import toast, { Toaster } from "react-hot-toast";
+import API_URL from "../../api";
+
 
 const ScheduleTeamMeeting = () => {
   // Mock data for employees
@@ -53,7 +55,7 @@ const ScheduleTeamMeeting = () => {
   };
 
   try {
-    const response = await axios.post("http://localhost:8080/api/internal-meetings/schedule", payload);
+    const response = await axios.post(`${API_URL}/api/internal-meetings/schedule`, payload);
     
     // Update the existing side toast to Success
     toast.success("Success! Meeting broadcasted.", { id: loadingToast });

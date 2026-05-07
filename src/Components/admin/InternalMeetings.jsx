@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { FaProjectDiagram, FaCalendarAlt, FaClock, FaUsers, FaSearch } from "react-icons/fa";
+import API_URL from "../../api";
 
 const InternalMeetings = () => {
   const [meetings, setMeetings] = useState([]);
@@ -20,7 +21,7 @@ const InternalMeetings = () => {
   useEffect(() => {
     const fetchInternalMeetings = async () => {
       try {
-        const res = await axios.get("http://localhost:8080/api/internal-meetings/all");
+        const res = await axios.get(`${API_URL}/api/internal-meetings/all`);
         setMeetings(res.data);
       } catch (err) {
         console.error("Error fetching internal meetings:", err);

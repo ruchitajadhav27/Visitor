@@ -3,6 +3,7 @@ import axios from "axios";
 import { 
   FaCheckCircle, FaTimesCircle, FaClock, FaUsers, FaArrowRight, FaChartPie 
 } from "react-icons/fa";
+import API_URL from "../../api";
 
 const DashboardHome = () => {
   const [visitors, setVisitors] = useState([]);
@@ -11,7 +12,7 @@ const DashboardHome = () => {
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
-        const response = await axios.get("http://localhost:8080/api/appointments/booked");
+        const response = await axios.get(`${API_URL}/api/appointments/booked`);
         setVisitors(response.data);
       } catch (error) {
         console.error("Error fetching dashboard data:", error);

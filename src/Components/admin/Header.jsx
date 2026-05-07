@@ -4,6 +4,7 @@ import { FaBell, FaUserCircle, FaCalendarAlt, FaArrowRight, FaBars , FaSignOutAl
 import { useNavigate } from "react-router-dom";
 import SockJS from "sockjs-client";
 import Stomp from "stompjs";
+import API_URL from "../../api";
 
 const Header = ({ setActiveTab, onMenuClick , onLogout}) => {
   const navigate = useNavigate();
@@ -68,7 +69,7 @@ useEffect(() => {
     if (!showDropdown && unreadNotifications.length > 0) {
       try {
         // 1. Perform the update on the server
-        const response = await fetch("http://localhost:8080/api/notifications/mark-read/ADMIN", {
+        const response = await fetch(`${API_URL}/api/notifications/mark-read/ADMIN`, {
           method: "PUT",
         });
 
@@ -93,13 +94,13 @@ useEffect(() => {
 }, [showDropdown]);
 
 useEffect(() => {
-  const socket = new SockJS("http://localhost:8080/ws-notifications");
+  const socket = new SockJS(`${API_URL}/ws-notifications`);
   const stompClient = Stomp.over(socket);
   stompClient.debug = null;
 
   const loadFromDb = async () => {
     try {
-      const response = await fetch("http://localhost:8080/api/notifications/ADMIN");
+      const response = await fetch(`${API_URL}/api/notifications/ADMIN`);
       const data = await response.json();
       setNotifications(data);
       // Synchronize localStorage as a backup

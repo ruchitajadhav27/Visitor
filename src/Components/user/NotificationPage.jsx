@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { FaCheckCircle, FaTimesCircle, FaTrash, FaArrowLeft, FaBellSlash, FaClock } from "react-icons/fa";
+import API_URL from "../../api";
 
 const NotificationPage = ({ setActiveTab }) => {
   const userEmail = localStorage.getItem("userEmail");
@@ -9,7 +10,9 @@ const NotificationPage = ({ setActiveTab }) => {
   const fetchNotifications = async () => {
     if (!userEmail) return;
     try {
-      const response = await fetch(`http://localhost:8080/api/notifications/user/${userEmail.toLowerCase().trim()}`);
+      const response = await fetch(
+  `${API_URL}/api/notifications/user/${userEmail.toLowerCase().trim()}`
+);
       if (response.ok) {
         const data = await response.json();
         setNotifications(data);
@@ -28,7 +31,9 @@ const NotificationPage = ({ setActiveTab }) => {
   // 2. Delete single
   const deleteOne = async (id) => {
     try {
-      const response = await fetch(`http://localhost:8080/api/notifications/${id}`, { method: "DELETE" });
+      const response = await fetch(`${API_URL}/api/notifications/${id}`, {
+  method: "DELETE"
+});
       if (response.ok) {
         setNotifications(prev => prev.filter(n => n._id !== id));
       }
@@ -41,7 +46,9 @@ const NotificationPage = ({ setActiveTab }) => {
   const clearAll = async () => {
     if (window.confirm("Are you sure you want to clear all notifications?")) {
       try {
-        const response = await fetch(`http://localhost:8080/api/notifications/user/${userEmail}`, { method: "DELETE" });
+        const response = await fetch(`${API_URL}/api/notifications/user/${userEmail}`, {
+  method: "DELETE"
+});
         if (response.ok) {
           setNotifications([]);
           window.dispatchEvent(new Event("notificationsUpdated"));

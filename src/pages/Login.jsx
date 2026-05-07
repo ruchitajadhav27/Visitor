@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { FaEye, FaEyeSlash, FaChevronLeft } from "react-icons/fa";
-import adminVisual from "../assets/admin.png"; 
+import adminVisual from "../assets/admin.png";
+import API_URL from "../api";  
 
 function Login({ onBack, onLoginSuccess }) {
   const [username, setUsername] = useState("");
@@ -12,7 +13,7 @@ function Login({ onBack, onLoginSuccess }) {
     e.preventDefault();
     setError("");
     try {
-      const response = await fetch("http://localhost:8080/api/auth/login", {
+      const response = await fetch(`${API_URL}/api/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),

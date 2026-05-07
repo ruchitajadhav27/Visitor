@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { FaCheckCircle, FaTimesCircle, FaTrash, FaArrowLeft, FaBellSlash, FaExclamationCircle, FaClock } from "react-icons/fa";
+import API_URL from "../../api";
 
 const AdminNotificationPage = ({ setActiveTab }) => {
   const [notifications, setNotifications] = useState(() => {
@@ -10,7 +11,7 @@ const AdminNotificationPage = ({ setActiveTab }) => {
 
 useEffect(() => {
   const loadNotifications = async () => {
-    const response = await fetch("http://localhost:8080/api/notifications/ADMIN");
+    const response = await fetch(`${API_URL}/api/notifications/ADMIN`);
     const data = await response.json();
     setNotifications(data);
   };
@@ -23,7 +24,7 @@ useEffect(() => {
 }, []);
 
 const deleteOne = async (id) => {
-  await fetch(`http://localhost:8080/api/notifications/${id}`, { method: 'DELETE' });
+  await fetch(`${API_URL}/api/notifications/${id}`, { method: 'DELETE' });
   setNotifications(prev => prev.filter(n => n._id !== id)); // Check against _id
 };
 
@@ -31,9 +32,7 @@ const deleteOne = async (id) => {
   if (window.confirm("Are you sure you want to clear all notifications?")) {
     try {
       // Assuming you create a DELETE endpoint for the recipient
-      await fetch("http://localhost:8080/api/notifications/recipient/ADMIN", { 
-        method: 'DELETE' 
-      });
+      await fetch(`${API_URL}/api/notifications/recipient/ADMIN`, { method: 'DELETE' });
       setNotifications([]);
       localStorage.removeItem("admin_notifications");
     } catch (err) {

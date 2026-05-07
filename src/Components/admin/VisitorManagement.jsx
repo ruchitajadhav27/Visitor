@@ -6,6 +6,8 @@ import {
   FaUserTie, FaClock, FaIdBadge, FaCalendarAlt
 } from "react-icons/fa";
 import toast, { Toaster } from "react-hot-toast";
+import API_URL from "../../api";
+
 
 const VisitorManagement = () => {
   const [visitors, setVisitors] = useState([]);
@@ -22,7 +24,7 @@ const VisitorManagement = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const response = await axios.get("http://localhost:8080/api/appointments/booked");
+        const response = await axios.get(`${API_URL}/api/appointments/booked`);
         setVisitors(response.data);
       } catch (error) {
         console.error("Error fetching data:", error);
@@ -61,9 +63,9 @@ const VisitorManagement = () => {
   const updateToast = toast.loading(`Updating status to ${editData.status}...`);
 
   try {
-    await axios.put(`http://localhost:8080/api/appointments/status/${editData.id}`, { 
-      status: editData.status 
-    });
+    await axios.put(`${API_URL}/api/appointments/status/${editData.id}`, { 
+  status: editData.status 
+});
 
     // Update local state
     setVisitors(prev => prev.map(v => v.id === editData.id ? { ...v, status: editData.status } : v));

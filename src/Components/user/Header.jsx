@@ -6,6 +6,7 @@ import {
 import SockJS from "sockjs-client";
 import Stomp from "stompjs";
 import { useNavigate } from "react-router-dom";
+import API_URL from "../../api";
 
 const Header = ({ setActiveTab, onMenuClick , onLogout}) => {
   const userEmail = localStorage.getItem("userEmail");
@@ -25,7 +26,7 @@ const Header = ({ setActiveTab, onMenuClick , onLogout}) => {
   const fetchNotifications = async () => {
     if (!userEmail) return;
     try {
-      const response = await fetch(`http://localhost:8080/api/notifications/user/${userEmail}`);
+      const response = await fetch(`${API_URL}/api/notifications/user/${userEmail}`);
       if (response.ok) {
         const data = await response.json();
         setNotifications(data);
@@ -41,7 +42,7 @@ const Header = ({ setActiveTab, onMenuClick , onLogout}) => {
 
     if (!userEmail) return;
 
-    const socket = new SockJS("http://localhost:8080/ws-notifications");
+    const socket = new SockJS(`${API_URL}/ws-notifications`);
     const client = Stomp.over(socket);
     client.debug = null; // Clean up console logs
 
@@ -97,9 +98,9 @@ const Header = ({ setActiveTab, onMenuClick , onLogout}) => {
       // Only call the API if there are actually unread notifications
       if (!showDropdown && notifications.some(n => !n.isRead)) {
         try {
-          await fetch(`http://localhost:8080/api/notifications/mark-read/user/${userEmail}`, {
-            method: "PUT"
-          });
+          await fetch(`${API_URL}/api/notifications/mark-read/user/${userEmail}`, {
+  method: "PUT"
+});
           
           // Refresh local state and notify other components (like NotificationPage)
           fetchNotifications();
@@ -119,10 +120,9 @@ const Header = ({ setActiveTab, onMenuClick , onLogout}) => {
     if (!window.confirm("Delete all notifications?")) return;
     
     try {
-      const response = await fetch(`http://localhost:8080/api/notifications/user/${userEmail}`, {
-        method: "DELETE"
-      });
-      
+      const response = await fetch(`${API_URL}/api/notifications/user/${userEmail}`, {
+  method: "DELETE"
+});
       if (response.ok) {
         setNotifications([]);
         setShowDropdown(false);

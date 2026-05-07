@@ -4,6 +4,7 @@ import {
   FaCalendarPlus, FaHistory, FaVideo, FaUserCircle, 
   FaArrowRight, FaClock, FaSpinner, FaCheckCircle 
 } from "react-icons/fa";
+import API_URL from "../../api";
 
 const UserDashboardHome = ({ setActiveTab, setSelectedSlot }) => {
   const [availableSlots, setAvailableSlots] = useState([]);
@@ -23,7 +24,7 @@ const fetchDashboardData = async () => {
     setLoading(true);
     
     // 1. Fetch and Filter Available Slots (Front-end safety check)
-    const slotsRes = await axios.get("http://localhost:8080/api/appointments/available");
+    const slotsRes = await axios.get(`${API_URL}/api/appointments/available`);
     
     const now = new Date();
     const filteredSlots = slotsRes.data.filter(slot => {
@@ -35,7 +36,7 @@ const fetchDashboardData = async () => {
 
     // 2. Fetch User Stats
     if (userEmail) {
-      const statsRes = await axios.get(`http://localhost:8080/api/appointments/user-stats?email=${userEmail}`);
+      const statsRes = await axios.get(`${API_URL}/api/appointments/user-stats?email=${userEmail}`);
       
       setStats({
         scheduledCount: String(statsRes.data.scheduledCount || 0).padStart(2, '0'),

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { FaCalendarAlt, FaPlus, FaTrashAlt, FaClock, FaCheckCircle, FaBriefcase, FaUserCircle } from "react-icons/fa";
 import toast, { Toaster } from "react-hot-toast";
+import API_URL from "../../api";
 
 const ManageSlots = () => {
   const [selectedDate, setSelectedDate] = useState("");
@@ -40,7 +41,7 @@ const ManageSlots = () => {
   useEffect(() => {
     const fetchBookedInitial = async () => {
       try {
-        const res = await axios.get("http://localhost:8080/api/appointments/booked");
+        const res = await axios.get(`${API_URL}/api/appointments/booked`)
         const now = new Date();
 
         const upcomingInterviews = res.data.filter(m => {
@@ -71,7 +72,7 @@ const ManageSlots = () => {
 
   const fetchSlots = async () => {
     try {
-      const res = await axios.get("http://localhost:8080/api/appointments/available");
+      const res = await axios.get(`${API_URL}/api/appointments/available`)
       setSlots(sortByDateTime(res.data)); // SORTED: Earliest first
     } catch (err) {
       console.error("Fetch failed", err);
@@ -80,7 +81,7 @@ const ManageSlots = () => {
 
   const fetchBooked = async () => {
     try {
-      const res = await axios.get("http://localhost:8080/api/appointments/booked");
+      const res = await axios.get(`${API_URL}/api/appointments/booked`)
       setBookedMeetings(sortByDateTime(res.data)); 
     } catch (err) {
       console.error(err);
@@ -97,7 +98,7 @@ const ManageSlots = () => {
     const loadingToast = toast.loading("Creating your slot...");
 
     try {
-      await axios.post("http://localhost:8080/api/appointments/slots", {
+      await axios.post(`${API_URL}/api/appointments/slots`,  {
         date: selectedDate,
         timeIn: formattedTime 
       });
@@ -147,7 +148,7 @@ const ManageSlots = () => {
 const executeDelete = async (slotId) => {
   const deletingToast = toast.loading("Deleting slot...");
   try {
-    await axios.delete(`http://localhost:8080/api/appointments/${slotId}`);
+    await axios.delete(`${API_URL}/api/appointments/${slotId}`);
     setSlots((prev) => prev.filter((s) => s.id !== slotId && s._id !== slotId));
     toast.success("Slot removed successfully.", { id: deletingToast });
   } catch (error) {

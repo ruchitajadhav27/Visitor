@@ -4,6 +4,7 @@ import {
   FaSearch, FaEye, FaFilePdf, FaDownload, FaHistory, 
   FaUserTie, FaClock, FaCalendarAlt, FaTimes 
 } from "react-icons/fa";
+import API_URL from "../../api";
 
 const VisitorHistory = () => {
   const [visitors, setVisitors] = useState([]);
@@ -20,7 +21,7 @@ const VisitorHistory = () => {
 
   const fetchData = async () => {
     try {
-      const response = await axios.get("http://localhost:8080/api/appointments/all");
+      const response = await axios.get(`${API_URL}/api/appointments/all`);
       const actualVisits = response.data.filter(v => v.visitorName && v.visitorName.trim() !== "");
       setVisitors(actualVisits);
     } catch (error) {

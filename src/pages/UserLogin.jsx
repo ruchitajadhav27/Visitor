@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { FaEnvelope, FaLock, FaChevronLeft, FaCheckCircle, FaArrowRight } from "react-icons/fa";
 import inquiryImg from "../assets/inqurie.png";
+import API_URL from "../api"; 
 
 const UserLogin = ({ onBack , onLoginSuccess}) => {
   const [email, setEmail] = useState("");
@@ -13,7 +14,7 @@ const UserLogin = ({ onBack , onLoginSuccess}) => {
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await fetch("http://localhost:8080/api/user/send-otp", {
+      const res = await fetch(`${API_URL}/api/user/send-otp`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
@@ -29,7 +30,7 @@ const UserLogin = ({ onBack , onLoginSuccess}) => {
   const handleLogin = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch("http://localhost:8080/api/user/verify-otp", {
+      const res = await fetch(`${API_URL}/api/user/verify-otp`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, otp }),

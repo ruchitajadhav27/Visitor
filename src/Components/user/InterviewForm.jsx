@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { FaBriefcase, FaCalendarAlt, FaClock, FaPaperPlane, FaUser, FaEnvelope, FaPhone } from "react-icons/fa";
 import toast, { Toaster } from "react-hot-toast";
+import API_URL from "../../api";
 
 const InterviewForm = () => {
   const [formData, setFormData] = useState({
@@ -36,7 +37,7 @@ const InterviewForm = () => {
   const schedulingToast = toast.loading("Scheduling your interview...");
 
   try {
-    await axios.post("http://localhost:8080/api/appointments/slots", {
+    await axios.post(`${API_URL}/api/appointments/slots`, {
       date: formData.date,
       timeIn: formData.time,
       visitorName: formData.visitorName,

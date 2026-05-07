@@ -7,6 +7,7 @@ import {
   FaEnvelope, FaMapMarkerAlt, FaBullseye, FaUserFriends 
 } from "react-icons/fa";
 import toast, { Toaster } from "react-hot-toast";
+import API_URL from "../../api";
 
 const MyMeetings = () => {
   const [meetings, setMeetings] = useState([]);
@@ -30,7 +31,7 @@ const MyMeetings = () => {
     if (!userEmail) return setLoading(false);
     try {
       setLoading(true);
-      const response = await axios.get(`http://localhost:8080/api/appointments/my-meetings`, {
+      const response = await axios.get(`${API_URL}/api/appointments/my-meetings`, {
         params: { email: userEmail }
       });
       setMeetings(Array.isArray(response.data) ? response.data : []);
@@ -39,7 +40,7 @@ const MyMeetings = () => {
 
   const fetchSlots = async () => {
     try {
-      const res = await axios.get("http://localhost:8080/api/appointments/available");
+      const res = await axios.get(`${API_URL}/api/appointments/available`);
       setAvailableSlots(res.data);
     } catch (err) { console.error(err); }
   };
@@ -145,7 +146,7 @@ useEffect(() => {
 const executeDeletion = async (targetId) => {
   const cancelToast = toast.loading("Processing cancellation...");
   try {
-    await axios.put(`http://localhost:8080/api/appointments/cancel/${targetId}`);
+    await axios.put(`${API_URL}/api/appointments/cancel/${targetId}`);
     toast.success("Meeting cancelled successfully!", { id: cancelToast });
     fetchMeetings();
     fetchSlots();
@@ -184,7 +185,10 @@ const handleSaveEdit = async (e) => {
       newSlotId: newSlotId 
     };
 
-    await axios.put(`http://localhost:8080/api/appointments/reschedule/${oldSlotId}`, updatePayload);
+    await axios.put(
+  `${API_URL}/api/appointments/reschedule/${oldSlotId}`,
+  updatePayload
+);
     
     toast.success("Appointment updated successfully!", { id: updateToast });
     

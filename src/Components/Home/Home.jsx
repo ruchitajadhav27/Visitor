@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { Users, ArrowRight, ShieldCheck, CheckCircle, Lock, Search, FileText } from "lucide-react";
+import API_URL from "../../api";
+import toast, { Toaster } from "react-hot-toast";
 
 const HeroSection = () => {
   return (
@@ -180,7 +182,7 @@ export default function Home() {
     setLoading(true);
 
     try {
-      const response = await fetch("http://localhost:8080/api/contact/send", {
+      const response = await fetch(`${API_URL}/api/contact/send`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

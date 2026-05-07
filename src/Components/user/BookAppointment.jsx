@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import axios from "axios";
 import Webcam from "react-webcam";
+import API_URL from "../../api";
 import { 
   FaCalendarCheck, FaClock, FaUser, FaPhone, FaEnvelope, 
   FaMapMarkerAlt, FaVenusMars, FaBullseye, FaAlignLeft, 
@@ -34,7 +35,7 @@ const BookAppointment = () => {
 
   const fetchSlots = async () => {
   try {
-    const res = await axios.get("http://localhost:8080/api/appointments/available");
+    const res = await axios.get(`${API_URL}/api/appointments/available`);
     const now = new Date();
     const validSlots = res.data.filter(slot => {
       const slotDateTime = new Date(`${slot.date} ${slot.timeIn}`);
@@ -49,7 +50,7 @@ const BookAppointment = () => {
   const checkVisitHistory = async (email) => {
     if (!email || !email.includes("@")) return;
     try {
-      const res = await axios.get(`http://localhost:8080/api/appointments/my-meetings`, {
+      const res = await axios.get(`${API_URL}/api/appointments/my-meetings`, {
         params: { email: email }
       });
       const previousMeetings = res.data;
@@ -132,7 +133,10 @@ const BookAppointment = () => {
 
   try {
     const payload = { ...formData, visitHistory };
-    await axios.put(`http://localhost:8080/api/appointments/book/${selectedSlot.id}`, payload);
+    await axios.put(
+  `${API_URL}/api/appointments/book/${selectedSlot.id}`,
+  payload
+);
     
     // Update the existing side-toast to success
     toast.success("Appointment Booked Successfully!", { id: bookingToast });
