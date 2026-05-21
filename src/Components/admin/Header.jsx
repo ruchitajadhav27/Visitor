@@ -1,44 +1,69 @@
 // src/Components/admin/Header.jsx
 import React, { useState, useEffect, useRef } from "react";
-import { FaBell, FaUserCircle, FaCalendarAlt, FaArrowRight, FaBars , FaSignOutAlt, FaUser } from "react-icons/fa";
+import { FaBell, FaUserCircle, FaCalendarAlt, FaArrowRight, FaBars , FaSignOutAlt, FaUser, FaQrcode, FaTimes } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import SockJS from "sockjs-client";
 import Stomp from "stompjs";
+import { QRCodeSVG } from "qrcode.react"; 
 import API_URL from "../../api";
 
 const Header = ({ setActiveTab, onMenuClick , onLogout}) => {
   const navigate = useNavigate();
 
   const [notifications, setNotifications] = useState(() => {
-  try {
-    const saved = localStorage.getItem("admin_notifications");
-    const parsed = saved ? JSON.parse(saved) : [];
-    // This line guarantees that 'notifications' starts as an array
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (err) {
-    return [];
-  }
-});
+    try {
+      const saved = localStorage.getItem("admin_notifications");
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (err) {
+      return [];
+    }
+  });
+  
   const [showDropdown, setShowDropdown] = useState(false);
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
+  const [showQrModal, setShowQrModal] = useState(false); 
+  
   const dropdownRef = useRef(null);
   const profileRef = useRef(null);
 
+  const appLink = window.location.origin;
 
   // Handle Logout Logic
   const handleLogout = () => {
-    // 1. Clear sensitive data
     localStorage.removeItem("userEmail");
     localStorage.removeItem("token");
     localStorage.removeItem("admin_notifications");
-    // 2. Redirect to login
-  // 3. Call the central logout logic from props
     if (onLogout) {
       onLogout(); 
     } else {
-      // Fallback if prop isn't provided
       navigate("/login");
     }
+  };
+
+  // QR Code to PNG Converter & Downloader
+  const downloadQRCode = () => {
+    const svg = document.getElementById("vims-header-qr");
+    const svgData = new XMLSerializer().serializeToString(svg);
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    const img = new Image();
+    
+    img.onload = () => {
+      canvas.width = img.width;
+      canvas.height = img.height;
+      ctx.drawImage(img, 0, 0);
+      const pngFile = canvas.toDataURL("image/png");
+      
+      const downloadLink = document.createElement("a");
+      downloadLink.href = pngFile;
+      downloadLink.download = "vims-gate-pass-qr.png";
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      document.body.removeChild(downloadLink);
+    };
+    
+    img.src = "data:image/svg+xml;base64," + btoa(svgData);
   };
 
   // Persistence
@@ -47,7 +72,7 @@ const Header = ({ setActiveTab, onMenuClick , onLogout}) => {
   }, [notifications]);
 
   // Outside Click Handler
-useEffect(() => {
+  useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setShowDropdown(false);
@@ -60,72 +85,63 @@ useEffect(() => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-// Inside Header.jsx
-useEffect(() => {
-  const markNotificationsAsRead = async () => {
-    // Check if there are actually any unread notifications locally
-    const unreadNotifications = notifications.filter(n => !n.isRead);
+  useEffect(() => {
+    const markNotificationsAsRead = async () => {
+      const unreadNotifications = notifications.filter(n => !n.isRead);
 
-    if (!showDropdown && unreadNotifications.length > 0) {
-      try {
-        // 1. Perform the update on the server
-        const response = await fetch(`${API_URL}/api/notifications/mark-read/ADMIN`, {
-          method: "PUT",
-        });
-
-        if (response.ok) {
-          // 2. ONLY update local state AFTER the server confirms success
-          setNotifications(prev => {
-            const updated = prev.map(n => ({ ...n, isRead: true }));
-            // 3. Update localStorage immediately
-            localStorage.setItem("admin_notifications", JSON.stringify(updated));
-            return updated;
+      if (!showDropdown && unreadNotifications.length > 0) {
+        try {
+          const response = await fetch(`${API_URL}/api/notifications/mark-read/ADMIN`, {
+            method: "PUT",
           });
-          
-          window.dispatchEvent(new Event("admin_notifications_updated"));
+
+          if (response.ok) {
+            setNotifications(prev => {
+              const updated = prev.map(n => ({ ...n, isRead: true }));
+              localStorage.setItem("admin_notifications", JSON.stringify(updated));
+              return updated;
+            });
+            
+            window.dispatchEvent(new Event("admin_notifications_updated"));
+          }
+        } catch (err) {
+          console.error("Failed to sync read status:", err);
         }
-      } catch (err) {
-        console.error("Failed to sync read status:", err);
       }
-    }
-  };
+    };
 
-  markNotificationsAsRead();
-}, [showDropdown]);
+    markNotificationsAsRead();
+  }, [showDropdown]);
 
-useEffect(() => {
-  const socket = new SockJS(`${API_URL}/ws-notifications`);
-  const stompClient = Stomp.over(socket);
-  stompClient.debug = null;
+  useEffect(() => {
+    const socket = new SockJS(`${API_URL}/ws-notifications`);
+    const stompClient = Stomp.over(socket);
+    stompClient.debug = null;
 
-  const loadFromDb = async () => {
-    try {
-      const response = await fetch(`${API_URL}/api/notifications/ADMIN`);
-      const data = await response.json();
-      setNotifications(data);
-      // Synchronize localStorage as a backup
-      localStorage.setItem("admin_notifications", JSON.stringify(data));
-      // Tell other components (like AdminNotificationPage) to refresh
-      window.dispatchEvent(new Event("admin_notifications_updated"));
-    } catch (err) {
-      console.error("Fetch failed", err);
-    }
-  };
+    const loadFromDb = async () => {
+      try {
+        const response = await fetch(`${API_URL}/api/notifications/ADMIN`);
+        const data = await response.json();
+        setNotifications(data);
+        localStorage.setItem("admin_notifications", JSON.stringify(data));
+        window.dispatchEvent(new Event("admin_notifications_updated"));
+      } catch (err) {
+        console.error("Fetch failed", err);
+      }
+    };
 
-  stompClient.connect({}, () => {
-    stompClient.subscribe("/topic/admin-notifications", () => {
-      // Instead of manual JSON parsing, just pull the fresh list from DB
-      loadFromDb();
+    stompClient.connect({}, () => {
+      stompClient.subscribe("/topic/admin-notifications", () => {
+        loadFromDb();
+      });
     });
-  });
 
-  // Load initial data on mount
-  loadFromDb();
+    loadFromDb();
 
-  return () => {
-    if (stompClient && stompClient.connected) stompClient.disconnect();
-  };
-}, []);
+    return () => {
+      if (stompClient && stompClient.connected) stompClient.disconnect();
+    };
+  }, []);
 
   const clearNotifications = () => {
     setNotifications([]);
@@ -189,7 +205,6 @@ useEffect(() => {
                 )}
               </div>
               
-              {/* Added hide-scrollbar class here */}
               <div className="max-h-[350px] overflow-y-auto hide-scrollbar">
                 {notifications.length === 0 ? (
                   <div className="p-8 text-center text-slate-400 text-sm italic">No history found</div>
@@ -265,6 +280,18 @@ useEffect(() => {
                   <span>My Profile</span>
                 </button>
 
+                {/* Gate Pass QR Dropdown Option */}
+                <button 
+                  onClick={() => {
+                    setShowQrModal(true);
+                    setShowProfileDropdown(false);
+                  }}
+                  className="w-full flex items-center gap-3 px-4 py-3 text-sm text-slate-600 hover:bg-slate-50 hover:text-[#0F172A] transition-colors"
+                >
+                  <FaQrcode className="text-indigo-500" />
+                  <span>Gate Pass QR</span>
+                </button>
+
                 <button 
                   onClick={handleLogout}
                   className="w-full flex items-center gap-3 px-4 py-3 text-sm text-red-500 hover:bg-red-50 transition-colors font-semibold"
@@ -277,6 +304,53 @@ useEffect(() => {
           </div>
         </div>
       </div>
+
+      {/* POPUP MODAL CONTROL WINDOW */}
+      {showQrModal && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm border border-slate-100 relative">
+            
+            {/* Close Cross icon Button */}
+            <button 
+              onClick={() => setShowQrModal(false)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition-colors"
+            >
+              <FaTimes size={16} />
+            </button>
+
+            <div className="flex flex-col items-center mt-2">
+              <div className="w-12 h-12 rounded-xl bg-indigo-50 flex items-center justify-center mb-3">
+                <FaQrcode className="text-xl text-indigo-600" />
+              </div>
+              <h3 className="text-lg font-bold text-[#0F172A]">VIMS Gate Pass QR</h3>
+              <p className="text-xs text-slate-400 text-center mt-1 mb-5">
+                Is QR Code ko print karke counter par setup karein taaki visitors scan kar sakein.
+              </p>
+
+              {/* QR Container Canvas */}
+              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/60 mb-5">
+                <QRCodeSVG 
+                  id="vims-header-qr"
+                  value={appLink} 
+                  size={180}
+                  bgColor={"#ffffff"}
+                  fgColor={"#000000"}
+                  level={"H"}
+                  includeMargin={true}
+                />
+              </div>
+
+              {/* Download Action Trigger */}
+              <button 
+                onClick={downloadQRCode}
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-4 rounded-xl transition duration-200 shadow-md shadow-indigo-100 text-sm"
+              >
+                Download QR Code
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </header>
   );
 };
