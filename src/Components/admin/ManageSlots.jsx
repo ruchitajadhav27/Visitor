@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { FaCalendarAlt, FaPlus, FaTrashAlt, FaClock, FaCheckCircle, FaBriefcase, FaUserCircle } from "react-icons/fa";
+import { FaCalendarAlt, FaPlus, FaTrashAlt, FaClock, FaCheckCircle, FaBriefcase, FaUserCircle, FaArrowRight, FaLongArrowAltRight } from "react-icons/fa";
 import toast, { Toaster } from "react-hot-toast";
 import API_URL from "../../api";
 
@@ -11,13 +11,44 @@ const ManageSlots = () => {
   const [bookedMeetings, setBookedMeetings] = useState([]);
 
   /**
+   * Helper function to dynamically add 15 minutes to an AM/PM time string for UI display only
+   */
+  const get15MinTimeOut = (timeStr) => {
+    if (!timeStr) return "--:--";
+    const timeMatch = timeStr.match(/(\d+):(\d+)\s*(AM|PM)/i);
+    if (!timeMatch) return timeStr;
+
+    let [, hours, minutes, modifier] = timeMatch;
+    hours = parseInt(hours, 10);
+    minutes = parseInt(minutes, 10);
+
+    // Add 15 minutes
+    minutes += 15;
+    if (minutes >= 60) {
+      minutes -= 60;
+      hours += 1;
+    }
+
+    // Handle hour overflow and periods
+    if (hours > 12) {
+      hours = hours % 12 || 12;
+    }
+
+    // If hours transitions from 11 to 12, flip AM/PM
+    if (hours === 12 && parseInt(timeMatch[1]) === 11) {
+      modifier = modifier.toUpperCase() === 'AM' ? 'PM' : 'AM';
+    }
+
+    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')} ${modifier.toUpperCase()}`;
+  };
+
+  /**
    * Robust sorting function
-   * Handles "YYYY-MM-DD" and "hh:mm AM/PM" formats
    */
   const sortByDateTime = (data) => {
     return [...data].sort((a, b) => {
       const parseTime = (dateStr, timeStr) => {
-        const [fullDate] = dateStr.split('T'); // Handles ISO strings if any
+        const [fullDate] = dateStr.split('T'); 
         const timeMatch = timeStr.match(/(\d+):(\d+)\s*(AM|PM)/i);
         
         if (!timeMatch) return new Date(dateStr).getTime();
@@ -41,11 +72,10 @@ const ManageSlots = () => {
   useEffect(() => {
     const fetchBookedInitial = async () => {
       try {
-        const res = await axios.get(`${API_URL}/api/appointments/booked`)
+        const res = await axios.get(`${API_URL}/api/appointments/booked`);
         const now = new Date();
 
         const upcomingInterviews = res.data.filter(m => {
-          // Robust filter logic
           const timeParts = m.timeIn.match(/(\d+):(\d+)\s*(AM|PM)/i);
           if(!timeParts) return true;
           let [ , hrs, mins, mod] = timeParts;
@@ -72,19 +102,10 @@ const ManageSlots = () => {
 
   const fetchSlots = async () => {
     try {
-      const res = await axios.get(`${API_URL}/api/appointments/available`)
-      setSlots(sortByDateTime(res.data)); // SORTED: Earliest first
+      const res = await axios.get(`${API_URL}/api/appointments/available`);
+      setSlots(sortByDateTime(res.data)); 
     } catch (err) {
       console.error("Fetch failed", err);
-    }
-  };
-
-  const fetchBooked = async () => {
-    try {
-      const res = await axios.get(`${API_URL}/api/appointments/booked`)
-      setBookedMeetings(sortByDateTime(res.data)); 
-    } catch (err) {
-      console.error(err);
     }
   };
 
@@ -104,82 +125,80 @@ const ManageSlots = () => {
       });
       toast.success("Slot created successfully!", { id: loadingToast });
       setTimeInput("");
-      fetchSlots(); // Re-fetches and triggers the sort again
+      fetchSlots(); 
     } catch (err) {
       toast.error("Failed to add slot. Please try again.", { id: loadingToast });
     }
   };
 
   const handleDeleteSlot = (slotId) => {
-  toast((t) => (
-    <div className="flex flex-col gap-3">
-      <p className="text-sm font-semibold text-white">
-        Are you sure you want to delete this slot?
-      </p>
-      <div className="flex justify-end gap-2">
-        <button
-          onClick={() => toast.dismiss(t.id)}
-          className="px-3 py-1 text-[10px] uppercase font-bold text-slate-400 hover:text-white transition-colors"
-        >
-          Cancel
-        </button>
-        <button
-          onClick={async () => {
-            toast.dismiss(t.id);
-            executeDelete(slotId);
-          }}
-          className="px-3 py-1 bg-red-500 text-[10px] uppercase font-bold text-white rounded-lg hover:bg-red-600 transition-colors"
-        >
-          Delete
-        </button>
+    toast((t) => (
+      <div className="flex flex-col gap-3">
+        <p className="text-sm font-semibold text-white">
+          Are you sure you want to delete this slot?
+        </p>
+        <div className="flex justify-end gap-2">
+          <button
+            onClick={() => toast.dismiss(t.id)}
+            className="px-3 py-1 text-[10px] uppercase font-bold text-slate-400 hover:text-white transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={async () => {
+              toast.dismiss(t.id);
+              executeDelete(slotId);
+            }}
+            className="px-3 py-1 bg-red-500 text-[10px] uppercase font-bold text-white rounded-lg hover:bg-red-600 transition-colors"
+          >
+            Delete
+          </button>
+        </div>
       </div>
-    </div>
-  ), {
-    duration: 6000, // Give them 6 seconds to decide
-    position: 'top-center',
-    style: {
-      background: '#0F172A', // Matches your theme
-      minWidth: '300px',
-    },
-  });
-};
+    ), {
+      duration: 6000,
+      position: 'top-center',
+      style: {
+        background: '#0F172A',
+        minWidth: '300px',
+      },
+    });
+  };
 
-// Separate the actual API logic
-const executeDelete = async (slotId) => {
-  const deletingToast = toast.loading("Deleting slot...");
-  try {
-    await axios.delete(`${API_URL}/api/appointments/${slotId}`);
-    setSlots((prev) => prev.filter((s) => s.id !== slotId && s._id !== slotId));
-    toast.success("Slot removed successfully.", { id: deletingToast });
-  } catch (error) {
-    toast.error("Error deleting slot.", { id: deletingToast });
-    console.error("Delete error:", error);
-  }
-};
+  const executeDelete = async (slotId) => {
+    const deletingToast = toast.loading("Deleting slot...");
+    try {
+      await axios.delete(`${API_URL}/api/appointments/${slotId}`);
+      setSlots((prev) => prev.filter((s) => s.id !== slotId && s._id !== slotId));
+      toast.success("Slot removed successfully.", { id: deletingToast });
+    } catch (error) {
+      toast.error("Error deleting slot.", { id: deletingToast });
+      console.error("Delete error:", error);
+    }
+  };
 
   return (
     <div className="space-y-6 md:space-y-8 animate-fadeIn px-2 md:px-0" style={{ fontFamily: "'Montserrat', sans-serif" }}>
-      {/* 5. Add the Toaster component at the top level */}
-     <Toaster 
-  position="top-right"
-  reverseOrder={false}
-  gutter={12}
-  toastOptions={{
-    style: {
-      marginRight: '-10px', // Pulls it closer to the right edge
-      fontFamily: "'Montserrat', sans-serif",
-      fontWeight: '600',
-      fontSize: '14px',
-      borderRadius: '16px 0px 0px 16px', // Rounded only on the left side for a "drawer" look
-      background: '#0F172A',
-      color: '#fff',
-      padding: '20px',
-      boxShadow: '-10px 0px 30px rgba(0,0,0,0.2)', // Shadow cast to the left
-      border: '1px solid rgba(255, 255, 255, 0.1)',
-      borderRight: 'none', // Remove border on the edge touching the screen
-    },
-  }} 
-/>
+      <Toaster 
+        position="top-right"
+        reverseOrder={false}
+        gutter={12}
+        toastOptions={{
+          style: {
+            marginRight: '-10px',
+            fontFamily: "'Montserrat', sans-serif",
+            fontWeight: '600',
+            fontSize: '14px',
+            borderRadius: '16px 0px 0px 16px',
+            background: '#0F172A',
+            color: '#fff',
+            padding: '20px',
+            boxShadow: '-10px 0px 30px rgba(0,0,0,0.2)',
+            border: '1px solid rgba(255, 255, 255, 0.1)',
+            borderRight: 'none',
+          },
+        }} 
+      />
 
       {/* Header Section */}
       <div>
@@ -189,13 +208,10 @@ const executeDelete = async (slotId) => {
         <p className="text-slate-500 text-xs md:text-sm font-medium mt-1">Add or remove time slots for user appointments.</p>
       </div>
 
-
-      
-
       {/* --- INTERVIEW INFO SECTION --- */}
       <div className="bg-slate-50/50 p-5 md:p-8 rounded-[1.5rem] md:rounded-[2.5rem] border border-slate-100 shadow-sm">
         <div className="flex items-center justify-between mb-6">
-          <h3 className="text-base md:text-lg font-bold text-[#0F172A] mb-6 flex items-center gap-3">
+          <h3 className="text-base md:text-lg font-bold text-[#0F172A] flex items-center gap-3">
             <FaBriefcase className="text-[#E25A45]" /> User Interview Info
           </h3>
           <span className="bg-[#E25A45] text-white text-[9px] md:text-[10px] font-bold px-3 py-1 rounded-full">
@@ -214,7 +230,9 @@ const executeDelete = async (slotId) => {
                   </div>
                   <div className="text-right">
                     <p className="text-[9px] md:text-[10px] font-bold text-slate-400 uppercase">{interview.date}</p>
-                    <p className="text-xs md:text-sm font-black text-[#0F172A]">{interview.timeIn}</p>
+                    <p className="text-xs md:text-sm font-black text-[#0F172A]">
+                      {interview.timeIn} - {get15MinTimeOut(interview.timeIn)}
+                    </p>
                   </div>
                 </div>
                 <div>
@@ -247,7 +265,7 @@ const executeDelete = async (slotId) => {
               <div>
                 <label className="block text-[10px] md:text-xs font-black uppercase text-slate-400 mb-2 ml-1">Select Time</label>
                 <div className="relative group">
-                  <FaClock className="absolute left-4 top-1/2 -translate-y-1/2 text-[#0F172A]/40 group-focus-within:text-[#E25A45] transition-colors z-10" />
+                  <FaClock className="absolute left-4 top-1/2 -translate-y-1/2 text-[#0F172A]/40" />
                   <input type="time" required value={timeInput} onChange={(e) => setTimeInput(e.target.value)}
                     className="w-full pl-12 pr-4 py-3 md:py-4 bg-slate-50 border border-slate-200 rounded-xl text-xs md:text-sm outline-none font-semibold cursor-pointer hover:bg-white hover:border-[#E25A45] transition-all"
                   />
@@ -263,41 +281,67 @@ const executeDelete = async (slotId) => {
         {/* ACTIVE SLOTS TABLE & MOBILE CARDS */}
         <div className="lg:col-span-2">
           <div className="bg-white rounded-[1.5rem] md:rounded-[2rem] border border-slate-100 shadow-xl overflow-hidden">
-            <div className="p-6 md:p-8 border-b border-slate-50 bg-slate-50/50">
+            <div className="p-6 md:p-8 border-b border-slate-100 bg-slate-50/30 flex items-center justify-between">
               <h3 className="text-base md:text-lg font-bold text-[#0F172A]">Active Slots</h3>
+              <span className="text-[11px] font-bold text-slate-400 bg-slate-100 px-3 py-1 rounded-lg">Total: {slots.length}</span>
             </div>
             
             {/* Desktop Table View */}
             <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-left">
+              <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-white border-b border-slate-100 text-[12px] font-black text-slate-500 uppercase tracking-widest">
-                    <th className="px-8 py-5">Date / Day</th>
-                    <th className="px-8 py-5">Time Slot</th>
-                    <th className="px-8 py-5 text-center">Status</th>
-                    <th className="px-8 py-5 text-right">Action</th>
+                  <tr className="bg-slate-50/70 border-b border-slate-100 text-[11px] font-black text-slate-400 uppercase tracking-widest">
+                    <th className="px-8 py-4.5">Date / Day</th>
+                    <th className="px-8 py-4.5">Time Duration (15 Min Slot)</th>
+                    <th className="px-8 py-4.5 text-center">Status</th>
+                    <th className="px-8 py-4.5 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-50">
+                <tbody className="divide-y divide-slate-100/70">
                   {slots.map((slot) => (
-                    <tr key={slot.id || slot._id} className="hover:bg-slate-50/50 transition-colors group">
-                      <td className="px-8 py-6">
-                        <span className="font-bold text-[#0F172A] text-sm">{slot.date}</span><br/>
-                        <span className="text-[10px] text-slate-400 font-bold uppercase">{slot.day}</span>
+                    <tr key={slot.id || slot._id} className="hover:bg-slate-50/60 hover:shadow-[inset_0_1px_0_0_rgba(0,0,0,0.02),_inset_0_-1px_0_0_rgba(0,0,0,0.02)] transition-all duration-200 group">
+                      {/* Date Column */}
+                      <td className="px-8 py-5.5 vertical-middle">
+                        <span className="font-bold text-[#0F172A] text-sm tracking-tight">{slot.date}</span><br/>
+                        <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider mt-0.5 inline-block">{slot.day || "Weekday"}</span>
                       </td>
-                      <td className="px-8 py-6">
-                        <span className="text-xs font-black text-[#E25A45] bg-orange-50 px-3 py-1.5 rounded-lg border border-orange-100 uppercase">
-                          {slot.timeIn}
+
+                      {/* Premium Time Slot Column */}
+                      <td className="px-8 py-5.5 vertical-middle">
+                        <div className="inline-flex items-center bg-slate-50 border border-slate-200/80 rounded-xl p-1.5 shadow-inner group-hover:border-[#E25A45]/30 group-hover:bg-white transition-all duration-300">
+                          {/* Time In */}
+                          <div className="px-3 py-1 bg-white text-xs font-black text-[#E25A45] rounded-lg shadow-sm border border-orange-100 uppercase tracking-tight">
+                            {slot.timeIn}
+                          </div>
+                          
+                          {/* Indicator Arrow */}
+                          <div className="px-3 text-slate-400 group-hover:text-[#E25A45] transition-colors duration-300">
+                            <FaLongArrowAltRight size={14} className="animate-pulse" />
+                          </div>
+                          
+                          {/* Time Out (+15 Min) */}
+                          <div className="px-3 py-1 bg-slate-100/80 text-xs font-bold text-slate-600 rounded-lg uppercase tracking-tight group-hover:bg-slate-50 transition-colors">
+                            {get15MinTimeOut(slot.timeIn)}
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Status Column */}
+                      <td className="px-8 py-5.5 text-center vertical-middle">
+                        <span className="inline-flex items-center gap-1.5 text-[10px] font-black text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-100/60 uppercase tracking-wide">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
+                          Available
                         </span>
                       </td>
-                      <td className="px-8 py-6 text-center">
-                        <span className="flex items-center justify-center gap-1.5 text-[10px] font-black text-emerald-600 uppercase">
-                          <FaCheckCircle /> Available
-                        </span>
-                      </td>
-                      <td className="px-8 py-6 text-right">
-                        <button onClick={() => handleDeleteSlot(slot.id || slot._id)} className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all">
-                          <FaTrashAlt size={16} />
+
+                      {/* Action Column */}
+                      <td className="px-8 py-5.5 text-right vertical-middle">
+                        <button 
+                          onClick={() => handleDeleteSlot(slot.id || slot._id)} 
+                          className="p-2.5 text-slate-300 hover:text-red-500 hover:bg-red-50 hover:border-red-100 border border-transparent rounded-xl transition-all duration-200 transform active:scale-95"
+                          title="Delete Slot"
+                        >
+                          <FaTrashAlt size={14} />
                         </button>
                       </td>
                     </tr>
@@ -307,19 +351,26 @@ const executeDelete = async (slotId) => {
             </div>
 
             {/* Mobile Card View */}
-            <div className="md:hidden divide-y divide-slate-50">
+            <div className="md:hidden divide-y divide-slate-100">
               {slots.map((slot) => (
-                <div key={slot.id || slot._id} className="p-4 flex items-center justify-between hover:bg-slate-50">
-                  <div className="space-y-1">
-                    <p className="text-xs font-bold text-[#0F172A]">{slot.date}</p>
+                <div key={slot.id || slot._id} className="p-5 flex items-center justify-between hover:bg-slate-50/50 transition-colors">
+                  <div className="space-y-2">
                     <div className="flex items-center gap-2">
-                       <span className="text-[10px] font-black text-[#E25A45] bg-orange-50 px-2 py-0.5 rounded border border-orange-100 uppercase">
+                      <p className="text-xs font-bold text-[#0F172A]">{slot.date}</p>
+                      <span className="text-[9px] font-extrabold text-slate-400 uppercase bg-slate-100 px-1.5 py-0.5 rounded">{slot.day || "Slot"}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200/60 rounded-lg p-1">
+                      <span className="text-[10px] font-black text-[#E25A45] bg-white px-2 py-0.5 rounded shadow-sm border border-orange-50 uppercase">
                         {slot.timeIn}
+                      </span>
+                      <FaArrowRight size={8} className="text-slate-400" />
+                      <span className="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded uppercase">
+                        {get15MinTimeOut(slot.timeIn)}
                       </span>
                     </div>
                   </div>
-                  <button onClick={() => handleDeleteSlot(slot.id || slot._id)} className="p-3 text-red-500 bg-red-50 rounded-xl">
-                    <FaTrashAlt size={14} />
+                  <button onClick={() => handleDeleteSlot(slot.id || slot._id)} className="p-3 text-red-500 bg-red-50 hover:bg-red-100 border border-red-100/40 rounded-xl transition-all active:scale-95">
+                    <FaTrashAlt size={13} />
                   </button>
                 </div>
               ))}

@@ -33,19 +33,25 @@ const VisitorManagement = () => {
     fetchData();
   }, []);
 
-  const formatVisitorId = (index) => `VIS-${(index + 1).toString().padStart(3, '0')}`;
-
-  const filteredVisitors = visitors.filter((v, index) => {
-    const matchesTab = activeFilter === "All" || v.status === activeFilter;
-    const searchLower = searchQuery.toLowerCase();
-    const displayId = formatVisitorId(index).toLowerCase();
-    
-    return matchesTab && (
-      v.visitorName?.toLowerCase().includes(searchLower) || 
-      displayId.includes(searchLower) ||
-      v.timeIn?.toLowerCase().includes(searchLower)
-    );
-  });
+  const filteredVisitors = [...visitors]
+    .map((v, index) => ({
+      ...v,
+      // Assign its absolute VIS ID sequentially based on its creation index 
+      displayId: `VIS-${(index + 1).toString().padStart(3, '0')}`
+    }))
+    // Flip array cleanly so the newest entry sits strictly at array index 0
+    .reverse()
+    .filter((v) => {
+      const matchesTab = activeFilter === "All" || v.status === activeFilter;
+      const searchLower = searchQuery.toLowerCase();
+      const searchId = v.displayId.toLowerCase();
+      
+      return matchesTab && (
+        v.visitorName?.toLowerCase().includes(searchLower) || 
+        searchId.includes(searchLower) ||
+        v.timeIn?.toLowerCase().includes(searchLower)
+      );
+    });
 
   const getStatusStyles = (status) => {
     switch (status) {
@@ -59,59 +65,53 @@ const VisitorManagement = () => {
   };
 
   const handleUpdateStatus = async () => {
-  // Create the loading toast immediately
-  const updateToast = toast.loading(`Updating status to ${editData.status}...`);
+    const updateToast = toast.loading(`Updating status to ${editData.status}...`);
 
-  try {
-    await axios.put(`${API_URL}/api/appointments/status/${editData.id}`, { 
-  status: editData.status 
-});
+    try {
+      await axios.put(`${API_URL}/api/appointments/status/${editData.id}`, { 
+        status: editData.status 
+      });
 
-    // Update local state
-    setVisitors(prev => prev.map(v => v.id === editData.id ? { ...v, status: editData.status } : v));
-    setShowEditModal(false);
+      setVisitors(prev => prev.map(v => v.id === editData.id ? { ...v, status: editData.status } : v));
+      setShowEditModal(false);
+      toast.success(`Status updated to ${editData.status}`, { id: updateToast });
+    } catch (error) {
+      toast.error("Failed to update status.", { id: updateToast });
+    }
+  };
 
-    // Replace loading toast with success
-    toast.success(`Status updated to ${editData.status}`, { id: updateToast });
-  } catch (error) {
-    // Replace loading toast with error
-    toast.error("Failed to update status.", { id: updateToast });
-  }
-};
-
-  const handleViewDetails = (visitor, index) => {
+  const handleViewDetails = (visitor) => {
     let photo = null;
     if (visitor.visitorPhoto) {
       const cleanBase64 = visitor.visitorPhoto.trim().replace(/^"|"$/g, '');
       photo = cleanBase64.startsWith("data:image") ? cleanBase64 : `data:image/png;base64,${cleanBase64}`;
     }
-    setSelectedVisitor({ ...visitor, displayId: formatVisitorId(index), visitorPhoto: photo });
+    setSelectedVisitor({ ...visitor, visitorPhoto: photo });
     setShowModal(true);
   };
 
   return (
     <div className="p-4 md:p-0 md:space-y-6" style={{ fontFamily: "'Montserrat', sans-serif" }}>
-       {/* 5. Add the Toaster component at the top level */}
-                 <Toaster 
-              position="top-right"
-              reverseOrder={false}
-              gutter={12}
-              toastOptions={{
-                style: {
-                  marginRight: '-10px', // Pulls it closer to the right edge
-                  fontFamily: "'Montserrat', sans-serif",
-                  fontWeight: '600',
-                  fontSize: '14px',
-                  borderRadius: '16px 0px 0px 16px', // Rounded only on the left side for a "drawer" look
-                  background: '#0F172A',
-                  color: '#fff',
-                  padding: '20px',
-                  boxShadow: '-10px 0px 30px rgba(0,0,0,0.2)', // Shadow cast to the left
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
-                  borderRight: 'none', // Remove border on the edge touching the screen
-                },
-              }} 
-            />
+      <Toaster 
+        position="top-right"
+        reverseOrder={false}
+        gutter={12}
+        toastOptions={{
+          style: {
+            marginRight: '-10px',
+            fontFamily: "'Montserrat', sans-serif",
+            fontWeight: '600',
+            fontSize: '14px',
+            borderRadius: '16px 0px 0px 16px',
+            background: '#0F172A',
+            color: '#fff',
+            padding: '20px',
+            boxShadow: '-10px 0px 30px rgba(0,0,0,0.2)',
+            border: '1px solid rgba(255, 255, 255, 0.1)',
+            borderRight: 'none',
+          },
+        }} 
+      />
 
       {/* Header Section */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
@@ -154,89 +154,88 @@ const VisitorManagement = () => {
       <div className="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-  <thead className="bg-slate-50 border-b border-slate-100">
-    <tr>
-      <th className="px-6 py-4 font-bold text-slate-700">Visitor ID</th>
-      <th className="px-6 py-4 font-bold text-slate-700">Visitor Info</th>
-      <th className="px-6 py-4 font-bold text-slate-700">Meeting Details</th>
-      <th className="px-6 py-4 font-bold text-slate-700">Timing</th>
-      <th className="px-6 py-4 font-bold text-slate-700 text-center">Status</th>
-      <th className="px-6 py-4 font-bold text-slate-700 text-center">Actions</th>
-    </tr>
-  </thead>
-  <tbody className="divide-y divide-slate-50">
-    {filteredVisitors.map((visitor, index) => (
-      <tr key={visitor.id || index} className="hover:bg-slate-50/50 transition-colors">
-        {/* Visitor ID */}
-        <td className="px-6 py-4 font-bold text-[#E25A45]">
-          {formatVisitorId(index)}
-        </td>
+            <thead className="bg-slate-50 border-b border-slate-100">
+              <tr>
+                <th className="px-6 py-4 font-bold text-slate-700">Visitor ID</th>
+                <th className="px-6 py-4 font-bold text-slate-700">Visitor Info</th>
+                <th className="px-6 py-4 font-bold text-slate-700">Meeting Details</th>
+                <th className="px-6 py-4 font-bold text-slate-700">Timing</th>
+                <th className="px-6 py-4 font-bold text-slate-700 text-center">Status</th>
+                <th className="px-6 py-4 font-bold text-slate-700 text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-50">
+              {filteredVisitors.map((visitor) => (
+                <tr key={visitor.id} className="hover:bg-slate-50/50 transition-colors">
+                  {/* Visitor ID - Safely targets property */}
+                  <td className="px-6 py-4 font-bold text-[#E25A45]">
+                    {visitor.displayId}
+                  </td>
 
-        {/* Visitor Info: Name + Email */}
-        <td className="px-6 py-4">
-          <div className="flex flex-col">
-            <span className="font-medium text-slate-800">{visitor.visitorName}</span>
-            <span className="text-[11px] text-slate-400">{visitor.email || "N/A"}</span>
-          </div>
-        </td>
+                  {/* Visitor Info: Name + Email */}
+                  <td className="px-6 py-4">
+                    <div className="flex flex-col">
+                      <span className="font-medium text-slate-800">{visitor.visitorName}</span>
+                      <span className="text-[11px] text-slate-400">{visitor.email || "N/A"}</span>
+                    </div>
+                  </td>
 
-        {/* NEW: Meeting Details (Host + Visit Frequency) */}
-        <td className="px-6 py-4">
-          <div className="flex flex-col">
-            <span className="font-medium text-slate-700">{visitor.whomToMeet}</span>
-            <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-tight">
-              {visitor.visitHistory || "1st Visit"}
-            </span>
-          </div>
-        </td>
+                  {/* Meeting Details */}
+                  <td className="px-6 py-4">
+                    <div className="flex flex-col">
+                      <span className="font-medium text-slate-700">{visitor.whomToMeet}</span>
+                      <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-tight">
+                        {visitor.visitHistory || "1st Visit"}
+                      </span>
+                    </div>
+                  </td>
 
-        {/* UPDATED: Timing (Date + In/Out Times) */}
-        <td className="px-6 py-4">
-          <div className="flex flex-col">
-            <span className="font-bold text-slate-700 text-xs mb-1">{visitor.date}</span>
-            <div className="flex items-center gap-2 text-[11px]">
-              <span className="text-emerald-600 font-bold">In: {visitor.timeIn || "--:--"}</span>
-              <span className="text-slate-300">|</span>
-              <span className="text-amber-600 font-bold">Out: {visitor.timeOut || "--:--"}</span>
-            </div>
-          </div>
-        </td>
+                  {/* Timing */}
+                  <td className="px-6 py-4">
+                    <div className="flex flex-col">
+                      <span className="font-bold text-slate-700 text-xs mb-1">{visitor.date}</span>
+                      <div className="flex items-center gap-2 text-[11px]">
+                        <span className="text-emerald-600 font-bold">In: {visitor.timeIn || "--:--"}</span>
+                        <span className="text-slate-300">|</span>
+                        <span className="text-amber-600 font-bold">Out: {visitor.timeOut || "--:--"}</span>
+                      </div>
+                    </div>
+                  </td>
 
-        {/* Status */}
-        <td className="px-6 py-4 text-center">
-          <span className={`px-3 py-1 rounded-full text-[10px] font-bold border ${getStatusStyles(visitor.status)}`}>
-            {visitor.status}
-          </span>
-        </td>
+                  {/* Status */}
+                  <td className="px-6 py-4 text-center">
+                    <span className={`px-3 py-1 rounded-full text-[10px] font-bold border ${getStatusStyles(visitor.status)}`}>
+                      {visitor.status}
+                    </span>
+                  </td>
 
-        {/* Actions */}
-        <td className="px-6 py-4">
-          <div className="flex items-center justify-center gap-2">
-            <button onClick={() => handleViewDetails(visitor, index)} className="p-2 text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-all">
-              <FaEye size={14}/>
-            </button>
-            <button onClick={() => { setEditData({ id: visitor.id, status: visitor.status }); setShowEditModal(true); }} className="p-2 text-slate-400 hover:text-amber-500 hover:bg-amber-50 rounded-lg transition-all">
-              <FaEdit size={14}/>
-            </button>
-            <button className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all">
-              <FaTrashAlt size={14}/>
-            </button>
-          </div>
-        </td>
-      </tr>
-    ))}
-  </tbody>
-</table>
+                  {/* Actions */}
+                  <td className="px-6 py-4">
+                    <div className="flex items-center justify-center gap-2">
+                      <button onClick={() => handleViewDetails(visitor)} className="p-2 text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-all">
+                        <FaEye size={14}/>
+                      </button>
+                      <button onClick={() => { setEditData({ id: visitor.id, status: visitor.status }); setShowEditModal(true); }} className="p-2 text-slate-400 hover:text-amber-500 hover:bg-amber-50 rounded-lg transition-all">
+                        <FaEdit size={14}/>
+                      </button>
+                      <button className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all">
+                        <FaTrashAlt size={14}/>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
 
       {/* --- PHONE CARD VIEW --- */}
       <div className="md:hidden space-y-4">
-        {filteredVisitors.map((visitor, index) => (
+        {filteredVisitors.map((visitor) => (
           <div key={visitor.id} className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm space-y-3">
             <div className="flex justify-between items-start">
               <div className="flex items-center gap-3">
-                {/* DYNAMIC ICON: Photo or First Letter */}
                 <div className="w-12 h-12 rounded-xl overflow-hidden border border-slate-100 shadow-sm flex items-center justify-center bg-slate-50">
                   {visitor.visitorPhoto ? (
                     <img 
@@ -254,7 +253,7 @@ const VisitorManagement = () => {
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-800 text-sm">{visitor.visitorName}</h3>
-                  <p className="text-[10px] font-bold text-[#E25A45]">{formatVisitorId(index)}</p>
+                  <p className="text-[10px] font-bold text-[#E25A45]">{visitor.displayId}</p>
                 </div>
               </div>
               <span className={`px-2 py-0.5 rounded-lg text-[9px] font-bold border ${getStatusStyles(visitor.status)}`}>
@@ -262,7 +261,7 @@ const VisitorManagement = () => {
               </span>
             </div>
 
-            {/* INFO GRID: Added Date, Host, Time */}
+            {/* INFO GRID */}
             <div className="grid grid-cols-3 gap-2 border-t border-slate-50 pt-3">
               <div>
                 <p className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Host</p>
@@ -285,7 +284,7 @@ const VisitorManagement = () => {
             </div>
 
             <div className="flex gap-2 pt-1">
-              <button onClick={() => handleViewDetails(visitor, index)} className="flex-1 py-2 bg-blue-50 text-blue-600 rounded-xl text-[11px] font-bold flex items-center justify-center gap-2"><FaEye /> View</button>
+              <button onClick={() => handleViewDetails(visitor)} className="flex-1 py-2 bg-blue-50 text-blue-600 rounded-xl text-[11px] font-bold flex items-center justify-center gap-2"><FaEye /> View</button>
               <button onClick={() => { setEditData({ id: visitor.id, status: visitor.status }); setShowEditModal(true); }} className="flex-1 py-2 bg-amber-50 text-amber-600 rounded-xl text-[11px] font-bold flex items-center justify-center gap-2"><FaEdit /> Edit</button>
               <button className="px-3 bg-red-50 text-red-500 rounded-xl"><FaTrashAlt size={14}/></button>
             </div>
@@ -295,52 +294,46 @@ const VisitorManagement = () => {
 
       {/* --- STATUS EDIT MODAL --- */}
       {showEditModal && (
-  <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0F172A]/40 backdrop-blur-sm p-4">
-    
-    <div className="bg-white w-full max-w-[340px] rounded-3xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-      
-      {/* HEADER */}
-      <div className="bg-[#0F172A] py-5 text-center text-white">
-        <h3 className="text-lg font-bold">Update Status</h3>
-      </div>
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0F172A]/40 backdrop-blur-sm p-4">
+          <div className="bg-white w-full max-w-[340px] rounded-3xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div className="bg-[#0F172A] py-5 text-center text-white">
+              <h3 className="text-lg font-bold">Update Status</h3>
+            </div>
 
-      {/* BODY */}
-      <div className="p-5 space-y-3">
-        {editableStatuses.map((s) => (
-          <button
-            key={s}
-            onClick={() => setEditData({ ...editData, status: s })}
-            className={`w-full py-3 px-4 rounded-xl text-sm font-semibold transition-all border flex items-center justify-between ${
-              editData.status === s
-                ? "bg-[#E25A45] text-white border-[#E25A45]"
-                : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
-            }`}
-          >
-            {s}
-            {editData.status === s && <FaCheckCircle size={14} />}
-          </button>
-        ))}
+            <div className="p-5 space-y-3">
+              {editableStatuses.map((s) => (
+                <button
+                  key={s}
+                  onClick={() => setEditData({ ...editData, status: s })}
+                  className={`w-full py-3 px-4 rounded-xl text-sm font-semibold transition-all border flex items-center justify-between ${
+                    editData.status === s
+                      ? "bg-[#E25A45] text-white border-[#E25A45]"
+                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  {s}
+                  {editData.status === s && <FaCheckCircle size={14} />}
+                </button>
+              ))}
 
-        {/* ACTION BUTTONS */}
-        <div className="flex gap-3 pt-4">
-          <button
-            onClick={() => setShowEditModal(false)}
-            className="flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl text-sm font-semibold hover:bg-slate-200 transition"
-          >
-            Cancel
-          </button>
-
-          <button
-            onClick={handleUpdateStatus}
-            className="flex-1 py-3 bg-[#0F172A] text-white rounded-xl text-sm font-semibold hover:opacity-90 transition"
-          >
-            Save
-          </button>
+              <div className="flex gap-3 pt-4">
+                <button
+                  onClick={() => setShowEditModal(false)}
+                  className="flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl text-sm font-semibold hover:bg-slate-200 transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleUpdateStatus}
+                  className="flex-1 py-3 bg-[#0F172A] text-white rounded-xl text-sm font-semibold hover:opacity-90 transition"
+                >
+                  Save
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
-  </div>
-)}
+      )}
 
       {/* --- VISITOR DETAILS MODAL --- */}
       {showModal && selectedVisitor && (

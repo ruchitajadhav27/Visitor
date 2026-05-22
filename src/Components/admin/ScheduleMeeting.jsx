@@ -74,7 +74,7 @@ const ScheduleTeamMeeting = () => {
 };
 
   return (
-    <div className="max-w-4xl mx-auto p-6 animate-fadeIn" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+    <div className="max-w-6xl mx-auto p-2 animate-fadeIn" style={{ fontFamily: "'Montserrat', sans-serif" }}>
 
        {/* 5. Add the Toaster component at the top level */}
            <Toaster 
