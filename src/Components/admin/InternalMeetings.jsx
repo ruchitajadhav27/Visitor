@@ -34,7 +34,7 @@ const InternalMeetings = () => {
     fetchInternalMeetings();
   }, []);
 
- // Single Meeting Delete Handler with Bulletproof ID Fallbacks
+  // Single Meeting Delete Handler with Bulletproof ID Fallbacks
   const handleDeleteMeeting = (meeting, index) => {
     // Check all variations of where the MongoDB ID string could live
     const actualId = meeting.id || meeting._id; 
@@ -64,10 +64,10 @@ const InternalMeetings = () => {
                 // Call backend API with confirmed string key
                 await axios.delete(`${API_URL}/api/internal-meetings/${actualId}`);
                 
-                // Update frontend state immediately
-                setMeetings((prev) => prev.filter((m, idx) => {
+                // ✅ FIXED: Filter out the record using only its unique database ID string
+                setMeetings((prev) => prev.filter((m) => {
                   const mId = m.id || m._id;
-                  return mId !== actualId && idx !== index;
+                  return mId !== actualId;
                 }));
                 
                 toast.success("Meeting log removed successfully.", { id: deletingToast });
@@ -92,6 +92,7 @@ const InternalMeetings = () => {
       },
     });
   };
+
   // Clear All Meetings Handler
   const handleClearAllMeetings = () => {
     if (meetings.length === 0) {

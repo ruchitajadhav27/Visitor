@@ -39,7 +39,6 @@ const VisitorManagement = () => {
       // Assign its absolute VIS ID sequentially based on its creation index 
       displayId: `VIS-${(index + 1).toString().padStart(3, '0')}`
     }))
-    // Flip array cleanly so the newest entry sits strictly at array index 0
     .reverse()
     .filter((v) => {
       const matchesTab = activeFilter === "All" || v.status === activeFilter;
@@ -88,6 +87,44 @@ const VisitorManagement = () => {
     }
     setSelectedVisitor({ ...visitor, visitorPhoto: photo });
     setShowModal(true);
+  };
+
+  const handleDeleteVisitor = (id) => {
+    toast((t) => (
+      <div className="flex flex-col gap-3 p-1">
+        <p className="text-xs font-semibold text-white">
+          Are you sure you want to delete this visitor record?
+        </p>
+        <div className="flex justify-end gap-2">
+          <button 
+            onClick={() => toast.dismiss(t.id)}
+            className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-[11px] font-bold transition"
+          >
+            Cancel
+          </button>
+          <button 
+            onClick={async () => {
+              // Convert this toast layout block into a processing loader state
+              toast.loading("Deleting record...", { id: t.id });
+              try {
+                await axios.delete(`${API_URL}/api/appointments/${id}`);
+                setVisitors((prev) => prev.filter((visitor) => visitor.id !== id));
+                toast.success("Record deleted successfully from database", { id: t.id });
+              } catch (error) {
+                console.error("Error deleting data:", error);
+                toast.error("Failed to delete record.", { id: t.id });
+              }
+            }}
+            className="px-3 py-1.5 bg-[#E25A45] hover:opacity-90 text-white rounded-lg text-[11px] font-bold transition"
+          >
+            Delete
+          </button>
+        </div>
+      </div>
+    ), {
+      duration: 1000,
+      position: "top-right",
+    });
   };
 
   return (
@@ -167,12 +204,10 @@ const VisitorManagement = () => {
             <tbody className="divide-y divide-slate-50">
               {filteredVisitors.map((visitor) => (
                 <tr key={visitor.id} className="hover:bg-slate-50/50 transition-colors">
-                  {/* Visitor ID - Safely targets property */}
                   <td className="px-6 py-4 font-bold text-[#E25A45]">
                     {visitor.displayId}
                   </td>
 
-                  {/* Visitor Info: Name + Email */}
                   <td className="px-6 py-4">
                     <div className="flex flex-col">
                       <span className="font-medium text-slate-800">{visitor.visitorName}</span>
@@ -180,7 +215,6 @@ const VisitorManagement = () => {
                     </div>
                   </td>
 
-                  {/* Meeting Details */}
                   <td className="px-6 py-4">
                     <div className="flex flex-col">
                       <span className="font-medium text-slate-700">{visitor.whomToMeet}</span>
@@ -190,7 +224,6 @@ const VisitorManagement = () => {
                     </div>
                   </td>
 
-                  {/* Timing */}
                   <td className="px-6 py-4">
                     <div className="flex flex-col">
                       <span className="font-bold text-slate-700 text-xs mb-1">{visitor.date}</span>
@@ -202,14 +235,12 @@ const VisitorManagement = () => {
                     </div>
                   </td>
 
-                  {/* Status */}
                   <td className="px-6 py-4 text-center">
                     <span className={`px-3 py-1 rounded-full text-[10px] font-bold border ${getStatusStyles(visitor.status)}`}>
                       {visitor.status}
                     </span>
                   </td>
 
-                  {/* Actions */}
                   <td className="px-6 py-4">
                     <div className="flex items-center justify-center gap-2">
                       <button onClick={() => handleViewDetails(visitor)} className="p-2 text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-all">
@@ -218,7 +249,10 @@ const VisitorManagement = () => {
                       <button onClick={() => { setEditData({ id: visitor.id, status: visitor.status }); setShowEditModal(true); }} className="p-2 text-slate-400 hover:text-amber-500 hover:bg-amber-50 rounded-lg transition-all">
                         <FaEdit size={14}/>
                       </button>
-                      <button className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all">
+                      <button 
+                        onClick={() => handleDeleteVisitor(visitor.id)} 
+                        className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
+                      >
                         <FaTrashAlt size={14}/>
                       </button>
                     </div>
@@ -286,7 +320,12 @@ const VisitorManagement = () => {
             <div className="flex gap-2 pt-1">
               <button onClick={() => handleViewDetails(visitor)} className="flex-1 py-2 bg-blue-50 text-blue-600 rounded-xl text-[11px] font-bold flex items-center justify-center gap-2"><FaEye /> View</button>
               <button onClick={() => { setEditData({ id: visitor.id, status: visitor.status }); setShowEditModal(true); }} className="flex-1 py-2 bg-amber-50 text-amber-600 rounded-xl text-[11px] font-bold flex items-center justify-center gap-2"><FaEdit /> Edit</button>
-              <button className="px-3 bg-red-50 text-red-500 rounded-xl"><FaTrashAlt size={14}/></button>
+              <button 
+                onClick={() => handleDeleteVisitor(visitor.id)} 
+                className="px-3 bg-red-50 text-red-500 rounded-xl"
+              >
+                <FaTrashAlt size={14}/>
+              </button>
             </div>
           </div>
         ))}
