@@ -18,7 +18,7 @@ self.addEventListener("message", (event) => {
       requireInteraction: true,
       silent: false,
       vibrate: [200, 100, 200],
-      icon: "/favicon.svg"
+      icon: "/logo2.png"
     }
   );
 });
