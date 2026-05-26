@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import axios from "axios";
 import { useLocation } from 'react-router-dom';
 import { 
@@ -8,7 +8,7 @@ import {
 } from "react-icons/fa";
 import toast, { Toaster } from "react-hot-toast";
 import API_URL from "../../api";
-import useWebPush from "../../useWebPush"; // Sahi path check kar lijiye (agar components folder me hain toh ../useWebPush)
+import useWebPush from "../../useWebPush"; 
 
 const MyMeetings = () => {
   useWebPush();
@@ -26,6 +26,10 @@ const MyMeetings = () => {
     purpose: "", whomToMeet: "", idProof: "", visitorPhoto: ""
   });
 
+  // Audio Context Ref to avoid multiple instances & memory leaks
+  const buzzerAudioRef = useRef(null);
+  const isAudioUnlockedRef = useRef(false);
+
   const statuses = ["All", "Pending", "Approved", "Declined" ,"Visited", "Not Visited"];
 
   const fetchMeetings = useCallback(async () => {
@@ -37,7 +41,11 @@ const MyMeetings = () => {
         params: { email: userEmail }
       });
       setMeetings(Array.isArray(response.data) ? response.data : []);
-    } catch (error) { console.error(error); } finally { setLoading(false); }
+    } catch (error) { 
+      console.error(error); 
+    } finally { 
+      setLoading(false); 
+    }
   }, []);
 
   const fetchSlots = async () => {
@@ -69,75 +77,86 @@ const MyMeetings = () => {
     }
   }, [meetings]);
 
-  // --- 2. NEW: REAL-WORLD BUZZER FOR TIME UP (REAL TIME) ---
+  // --- INTERACTION LIFTER FOR AUDIO ---
   useEffect(() => {
-    // Public folder se buzzer sound load ho rhi hai
-    const buzzerAudio = new Audio("/sounds/buzzer.mp3");
+    buzzerAudioRef.current = new Audio("/sounds/buzzer.mp3");
 
+    const unlockAudio = () => {
+      if (buzzerAudioRef.current && !isAudioUnlockedRef.current) {
+        buzzerAudioRef.current.play().then(() => {
+          buzzerAudioRef.current.pause();
+          buzzerAudioRef.current.currentTime = 0;
+          isAudioUnlockedRef.current = true;
+          window.removeEventListener("click", unlockAudio);
+        }).catch(err => console.log("Audio preservation context initializing...", err));
+      }
+    };
+    window.addEventListener("click", unlockAudio);
+    return () => window.removeEventListener("click", unlockAudio);
+  }, []);
+
+  // --- 2. REAL-WORLD BUZZER FOR TIME UP ---
+  useEffect(() => {
     const checkTimeUp = () => {
       const now = new Date();
       const currentHours = now.getHours();
       const currentMinutes = now.getMinutes();
-      
-      // Pure din ke beetey hue minutes (e.g., 14:30 PM = 14 * 60 + 30 = 870 minutes)
       const totalCurrentMinutes = currentHours * 60 + currentMinutes;
 
       meetings.forEach((meeting) => {
-        // Sirf "Approved" aur jinka timeOut set hai unhi ko check karenge
         if (meeting.status === "Approved" && meeting.timeOut) {
-          
-          // Agar aapka time string format me hai, jaise "16:30" ya "04:30 PM"
-          const [time, modifier] = meeting.timeOut.split(" ");
-          let [hours, minutes] = time.split(":").map(Number);
+          try {
+            const [time, modifier] = meeting.timeOut.split(" ");
+            let [hours, minutes] = time.split(":").map(Number);
 
-          // AM/PM handle karne ke liye logic (24 hour me convert karne ke liye)
-          if (modifier === "PM" && hours < 12) hours += 12;
-          if (modifier === "AM" && hours === 12) hours = 0;
+            if (modifier === "PM" && hours < 12) hours += 12;
+            if (modifier === "AM" && hours === 12) hours = 0;
 
-          const totalTimeoutMinutes = hours * 60 + minutes;
-          
-          // Difference calculate karo
-          const minutesRemaining = totalTimeoutMinutes - totalCurrentMinutes;
+            const totalTimeoutMinutes = hours * 60 + minutes;
+            const minutesRemaining = totalTimeoutMinutes - totalCurrentMinutes;
 
-          // Jab difference exactly 0 hoga, tab real world me alarm bajega
-          if (minutesRemaining === 0) {
-            
-            // Speaker me sound play karo
-            buzzerAudio.play().catch((err) => {
-              console.log("Audio playback waiting for user click interaction:", err);
-            });
+            if (minutesRemaining === 0) {
+              if (buzzerAudioRef.current) {
+                buzzerAudioRef.current.play().catch((err) => {
+                  console.log("Audio playback deferred pending interaction window:", err);
+                });
 
-            // Loop option: Alarm ko 3 baar bajane ke liye
-            let playCount = 1;
-            buzzerAudio.onended = () => {
-              if (playCount < 3) {
-                playCount++;
-                buzzerAudio.play();
+                let playCount = 1;
+                buzzerAudioRef.current.onended = () => {
+                  if (playCount < 3) {
+                    playCount++;
+                    buzzerAudioRef.current.play();
+                  }
+                };
               }
-            };
-            
-            // Screen par visually red alert toast show karo
-            toast.error(`⏰ TIME IS UP! Meeting ${formatMeetingId(meeting.id || meeting._id)} has ended.`, {
-              duration: 10000, // 10 seconds tak screen par dikhega
-              position: "top-right",
-              style: {
-                background: "#E25A45",
-                color: "#fff",
-                fontSize: "15px",
-                fontWeight: "700"
-              }
-            });
+              
+              toast.error(`⏰ TIME IS UP! Meeting ${formatMeetingId(meeting.id || meeting._id)} has ended.`, {
+                duration: 10000,
+                position: "top-right",
+                style: {
+                  background: "#E25A45",
+                  color: "#fff",
+                  fontSize: "15px",
+                  fontWeight: "700"
+                }
+              });
+            }
+          } catch (e) {
+            console.error("Error parsing meeting time string structural attributes", e);
           }
         }
       });
     };
 
-    // Har 1 minute (60000ms) me automatically check hoga background me
     checkTimeUp(); 
     const intervalId = setInterval(checkTimeUp, 60000);
 
-    // Component unmount hone par timer clear karne ke liye clean-up code
-    return () => clearInterval(intervalId);
+    return () => {
+      clearInterval(intervalId);
+      if (buzzerAudioRef.current) {
+        buzzerAudioRef.current.onended = null;
+      }
+    };
   }, [meetings]);
 
   const formatMeetingId = (id) => {
@@ -170,7 +189,7 @@ const MyMeetings = () => {
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
           <FaTrashAlt className="text-[#E25A45]" />
-          <span className="text-sm">Cancel meeting <b>{formatMeetingId(meeting.id)}</b>?</span>
+          <span className="text-sm">Cancel meeting <b>{formatMeetingId(meeting.id || meeting._id)}</b>?</span>
         </div>
         <div className="flex justify-end gap-2">
           <button onClick={() => toast.dismiss(t.id)} className="px-3 py-1.5 text-[10px] font-bold text-slate-400 hover:text-slate-600">BACK</button>
@@ -200,7 +219,11 @@ const MyMeetings = () => {
 
   const handleEditClick = (meeting) => {
     setEditingMeeting(meeting);
-    setSelectedSlot({ id: meeting.id, timeIn: meeting.timeIn, date: meeting.date });
+    setSelectedSlot({ 
+      id: meeting.slotId || meeting._id || meeting.id, 
+      timeIn: meeting.timeIn, 
+      date: meeting.date 
+    });
     setFormData({ 
       visitorName: meeting.visitorName || "",
       phone: meeting.phone || "",
@@ -217,7 +240,7 @@ const MyMeetings = () => {
   const handleSaveEdit = async (e) => {
     e.preventDefault();
     const oldSlotId = editingMeeting._id || editingMeeting.id;
-    const newSlotId = selectedSlot.id || oldSlotId; 
+    const newSlotId = selectedSlot?.id || oldSlotId; 
     const updateToast = toast.loading("Updating appointment details...");
 
     try {
@@ -234,25 +257,27 @@ const MyMeetings = () => {
     }
   };
 
-  // --- RECENT FIRST SORTING ADDED HERE ---
-  const filteredMeetings = [...meetings].reverse().filter((m) => {
-    const meetingStatus = m.status || "Pending";
-    let matchesTab = activeFilter === "All";
-    if (!matchesTab) {
-      if (activeFilter === "Not Visited") {
-        matchesTab = meetingStatus === "Not Visited" || meetingStatus === "No Visited";
-      } else {
-        matchesTab = meetingStatus === activeFilter;
+  // --- 3. OPTIMIZED SEARCH & MEMOIZED FILTERING ---
+  const filteredMeetings = useMemo(() => {
+    return [...meetings].reverse().filter((m) => {
+      const meetingStatus = m.status || "Pending";
+      let matchesTab = activeFilter === "All";
+      if (!matchesTab) {
+        if (activeFilter === "Not Visited") {
+          matchesTab = meetingStatus === "Not Visited" || meetingStatus === "No Visited";
+        } else {
+          matchesTab = meetingStatus === activeFilter;
+        }
       }
-    }
-    const search = searchQuery.toLowerCase();
-    const formattedId = formatMeetingId(m.id).toLowerCase();
-    return matchesTab && (
-      m.whomToMeet?.toLowerCase().includes(search) || 
-      formattedId.includes(search) ||
-      m.visitorName?.toLowerCase().includes(search)
-    );
-  });
+      const search = searchQuery.toLowerCase();
+      const formattedId = formatMeetingId(m.id || m._id).toLowerCase();
+      return matchesTab && (
+        m.whomToMeet?.toLowerCase().includes(search) || 
+        formattedId.includes(search) ||
+        m.visitorName?.toLowerCase().includes(search)
+      );
+    });
+  }, [meetings, activeFilter, searchQuery]);
 
   const inputStyle = "w-full bg-slate-50 border border-slate-200 rounded-xl px-10 py-3 text-sm outline-none focus:border-[#E25A45]";
 
@@ -290,7 +315,7 @@ const MyMeetings = () => {
           />
         </div>
       </div>
-         
+          
       <div className="grid grid-cols-3 md:flex gap-2 mb-6">
         {statuses.map((tab) => (
           <button
@@ -304,105 +329,123 @@ const MyMeetings = () => {
         ))}
       </div>
 
-      {/* DESKTOP TABLE */}
-      <div className="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 border-b border-slate-100">
-              <tr>
-                <th className="px-6 py-4 font-bold text-slate-700">Meeting ID</th>
-                <th className="px-6 py-4 font-bold text-slate-700">Host</th>
-                <th className="px-6 py-4 font-bold text-slate-700">Date</th>
-                <th className="px-6 py-4 font-bold text-slate-700">Purpose</th>
-                <th className="px-6 py-4 font-bold text-slate-700">Time In</th>
-                <th className="px-6 py-4 font-bold text-slate-700">Time Out</th>
-                <th className="px-6 py-4 font-bold text-slate-700 text-center">Status</th>
-                <th className="px-6 py-4 font-bold text-slate-700 text-center">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-50">
-              {filteredMeetings.map((meeting) => (
-                <tr key={meeting.id || meeting._id} className="hover:bg-slate-50/50 transition-colors">
-                  <td className="px-6 py-4 font-bold text-[#E25A45] whitespace-nowrap">{formatMeetingId(meeting.id || meeting._id)}</td>
-                  <td className="px-6 py-4 font-medium truncate max-w-[150px]">{meeting.whomToMeet}</td>
-                  <td className="px-6 py-4 text-slate-600 font-medium whitespace-nowrap">{meeting.date || "N/A"}</td>
-                  <td className="px-6 py-4 text-slate-600 font-medium max-w-[200px] truncate" title={meeting.purpose}>{meeting.purpose || "No purpose stated"}</td>
-                  <td className="px-6 py-4 text-emerald-600 font-bold whitespace-nowrap">{meeting.timeIn || "--:--"}</td>
-                  <td className="px-6 py-4 text-amber-600 font-bold whitespace-nowrap">{meeting.timeOut || "--:--"}</td>
-                  <td className="px-6 py-4 text-center">
-                    <span className={`px-3 py-1 rounded-full text-[10px] font-bold border ${getStatusStyles(meeting.status || "Pending")}`}>
-                      {meeting.status || "Pending"}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex justify-center gap-2">
-                      <button onClick={() => handleEditClick(meeting)} className="p-2 text-slate-400 hover:text-amber-500 hover:bg-amber-50 rounded-lg transition-colors"><FaEdit />Reschedule</button>
-                      <button onClick={() => handleDelete(meeting)} className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"><FaTrashAlt />Cancle</button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {/* LOADING SPINNER */}
+      {loading ? (
+        <div className="flex flex-col items-center justify-center py-20 space-y-4">
+          <div className="w-10 h-10 border-4 border-slate-200 border-t-[#E25A45] rounded-full animate-spin"></div>
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Fetching your appointments...</p>
         </div>
-      </div>
-
-      {/* MOBILE CARD VIEW */}
-      <div className="block md:hidden space-y-4 px-2">
-        {filteredMeetings.map((meeting) => (
-          <div key={meeting.id || meeting._id} className="w-full bg-white p-3 rounded-xl border border-slate-100 shadow-sm space-y-3 overflow-hidden">
-            <div className="flex justify-between items-start gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <div className="w-10 h-10 flex-shrink-0 rounded-lg overflow-hidden border bg-slate-50 flex items-center justify-center">
-                  {meeting.visitorPhoto ? (
-                    <img src={meeting.visitorPhoto} className="w-full h-full object-cover" alt=""/>
-                  ) : (
-                    <span className="text-sm font-bold text-[#E25A45]">{meeting.visitorName?.charAt(0)?.toUpperCase()}</span>
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <h3 className="font-bold text-sm text-slate-800 truncate">{meeting.visitorName}</h3>
-                  <p className="text-[10px] font-bold text-[#E25A45]">{formatMeetingId(meeting.id || meeting._id)}</p>
-                </div>
-              </div>
-              <span className={`px-2 py-0.5 rounded-md text-[9px] font-bold border whitespace-nowrap ${getStatusStyles(meeting.status)}`}>
-                {meeting.status || "Pending"}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 border-t pt-2 text-[11px]">
-              <div className="min-w-0">
-                <p className="text-[9px] text-slate-400 font-bold">Host</p>
-                <p className="font-semibold text-slate-700 truncate">{meeting.whomToMeet}</p>
-              </div>
-              <div>
-                <p className="text-[9px] text-slate-400 font-bold">Date</p>
-                <p className="font-semibold text-slate-700">{meeting.date || "N/A"}</p>
-              </div>
-              <div>
-                <p className="text-[9px] text-slate-400 font-bold">In</p>
-                <p className="font-bold text-emerald-600">{meeting.timeIn || "--:--"}</p>
-              </div>
-              <div>
-                <p className="text-[9px] text-slate-400 font-bold">Out</p>
-                <p className="font-bold text-amber-600">{meeting.timeOut || "--:--"}</p>
-              </div>
-            </div>
-
-            <div className="flex gap-2 pt-1">
-              <button onClick={() => handleEditClick(meeting)} className="flex-1 py-2 bg-amber-50 text-amber-600 rounded-lg text-[11px] font-bold flex items-center justify-center gap-2"><FaEdit />Reschedule</button>
-              <button onClick={() => handleDelete(meeting)} className="flex-1 py-2 bg-red-50 text-red-600 rounded-lg text-[11px] font-bold flex items-center justify-center gap-2"><FaTrashAlt />  Cancel</button>
+      ) : filteredMeetings.length === 0 ? (
+        <div className="text-center py-20 bg-white border border-dashed rounded-2xl border-slate-200">
+          <p className="text-sm font-medium text-slate-400">No appointments matched your query layout.</p>
+        </div>
+      ) : (
+        <>
+          {/* DESKTOP TABLE */}
+          <div className="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-slate-50 border-b border-slate-100">
+                  <tr>
+                    <th className="px-6 py-4 font-bold text-slate-700">Meeting ID</th>
+                    <th className="px-6 py-4 font-bold text-slate-700">Host</th>
+                    <th className="px-6 py-4 font-bold text-slate-700">Date</th>
+                    <th className="px-6 py-4 font-bold text-slate-700">Purpose</th>
+                    <th className="px-6 py-4 font-bold text-slate-700">Time In</th>
+                    <th className="px-6 py-4 font-bold text-slate-700">Time Out</th>
+                    <th className="px-6 py-4 font-bold text-slate-700 text-center">Status</th>
+                    <th className="px-6 py-4 font-bold text-slate-700 text-center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {filteredMeetings.map((meeting) => (
+                    <tr key={meeting.id || meeting._id} className="hover:bg-slate-50/50 transition-colors">
+                      <td className="px-6 py-4 font-bold text-[#E25A45] whitespace-nowrap">{formatMeetingId(meeting.id || meeting._id)}</td>
+                      <td className="px-6 py-4 font-medium truncate max-w-[150px]">{meeting.whomToMeet}</td>
+                      <td className="px-6 py-4 text-slate-600 font-medium whitespace-nowrap">{meeting.date || "N/A"}</td>
+                      <td className="px-6 py-4 text-slate-600 font-medium max-w-[200px] truncate" title={meeting.purpose}>{meeting.purpose || "No purpose stated"}</td>
+                      <td className="px-6 py-4 text-emerald-600 font-bold whitespace-nowrap">{meeting.timeIn || "--:--"}</td>
+                      <td className="px-6 py-4 text-amber-600 font-bold whitespace-nowrap">{meeting.timeOut || "--:--"}</td>
+                      <td className="px-6 py-4 text-center">
+                        <span className={`px-3 py-1 rounded-full text-[10px] font-bold border ${getStatusStyles(meeting.status || "Pending")}`}>
+                          {meeting.status || "Pending"}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex justify-center gap-4">
+                          <button onClick={() => handleEditClick(meeting)} className="flex items-center gap-1 text-slate-500 hover:text-amber-500 transition-colors font-semibold">
+                            <FaEdit /> Reschedule
+                          </button>
+                          <button onClick={() => handleDelete(meeting)} className="flex items-center gap-1 text-slate-500 hover:text-red-500 transition-colors font-semibold">
+                            <FaTrashAlt /> Cancel
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
-        ))}
-      </div>
+
+          {/* MOBILE CARD VIEW */}
+          <div className="block md:hidden space-y-4 px-2">
+            {filteredMeetings.map((meeting) => (
+              <div key={meeting.id || meeting._id} className="w-full bg-white p-3 rounded-xl border border-slate-100 shadow-sm space-y-3 overflow-hidden">
+                <div className="flex justify-between items-start gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="w-10 h-10 flex-shrink-0 rounded-lg overflow-hidden border bg-slate-50 flex items-center justify-center">
+                      {meeting.visitorPhoto ? (
+                        <img src={meeting.visitorPhoto} className="w-full h-full object-cover" alt=""/>
+                      ) : (
+                        <span className="text-sm font-bold text-[#E25A45]">{meeting.visitorName?.charAt(0)?.toUpperCase()}</span>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="font-bold text-sm text-slate-800 truncate">{meeting.visitorName}</h3>
+                      <p className="text-[10px] font-bold text-[#E25A45]">{formatMeetingId(meeting.id || meeting._id)}</p>
+                    </div>
+                  </div>
+                  <span className={`px-2 py-0.5 rounded-md text-[9px] font-bold border whitespace-nowrap ${getStatusStyles(meeting.status)}`}>
+                    {meeting.status || "Pending"}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 border-t pt-2 text-[11px]">
+                  <div className="min-w-0">
+                    <p className="text-[9px] text-slate-400 font-bold">Host</p>
+                    <p className="font-semibold text-slate-700 truncate">{meeting.whomToMeet}</p>
+                  </div>
+                  <div>
+                    <p className="text-[9px] text-slate-400 font-bold">Date</p>
+                    <p className="font-semibold text-slate-700">{meeting.date || "N/A"}</p>
+                  </div>
+                  <div>
+                    <p className="text-[9px] text-slate-400 font-bold">In</p>
+                    <p className="font-bold text-emerald-600">{meeting.timeIn || "--:--"}</p>
+                  </div>
+                  <div>
+                    <p className="text-[9px] text-slate-400 font-bold">Out</p>
+                    <p className="font-bold text-amber-600">{meeting.timeOut || "--:--"}</p>
+                  </div>
+                </div>
+
+                <div className="flex gap-2 pt-1">
+                  <button onClick={() => handleEditClick(meeting)} className="flex-1 py-2 bg-amber-50 text-amber-600 rounded-lg text-[11px] font-bold flex items-center justify-center gap-2"><FaEdit />Reschedule</button>
+                  <button onClick={() => handleDelete(meeting)} className="flex-1 py-2 bg-red-50 text-red-600 rounded-lg text-[11px] font-bold flex items-center justify-center gap-2"><FaTrashAlt />  Cancel</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
 
       {/* EDIT MODAL */}
       {showEditModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
           <div className="bg-white w-full max-w-4xl max-h-[90vh] rounded-[2.5rem] shadow-2xl overflow-y-auto p-8 border border-slate-100">
             <div className="flex items-center justify-between mb-8">
-              <h2 className="text-2xl font-bold text-slate-800">Edit Appointment <span className="text-[#E25A45]">{formatMeetingId(editingMeeting.id || editingMeeting._id)}</span></h2>
+              <h2 className="text-2xl font-bold text-slate-800">Edit Appointment <span className="text-[#E25A45]">{formatMeetingId(editingMeeting?.id || editingMeeting?._id)}</span></h2>
               <button onClick={() => setShowEditModal(false)} className="p-2 hover:bg-slate-100 rounded-full text-slate-400"><FaTimes /></button>
             </div>
             
@@ -411,7 +454,7 @@ const MyMeetings = () => {
                 <h3 className="text-sm font-bold text-slate-700 mb-4 flex items-center gap-2"><FaClock className="text-[#E25A45]"/> Change Time Slot</h3>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   <button type="button" className="p-3 rounded-xl font-bold text-xs bg-[#0F172A] text-white border-2 border-[#0F172A]">
-                    {selectedSlot.timeIn} <br/> <span className="text-[10px] opacity-70">Current</span>
+                    {editingMeeting?.timeIn} <br/> <span className="text-[10px] opacity-70">Current</span>
                   </button>
                   {availableSlots.map((slot) => (
                     <button key={slot.id || slot._id} type="button" onClick={() => setSelectedSlot(slot)}
@@ -423,10 +466,10 @@ const MyMeetings = () => {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="relative"><FaUser className="absolute left-4 top-4 text-slate-400"/><input className={inputStyle} value={formData.visitorName} onChange={(e)=>setFormData({...formData, visitorName: e.target.value})} placeholder="Visitor Name"/></div>
-                <div className="relative"><FaPhone className="absolute left-4 top-4 text-slate-400"/><input className={inputStyle} value={formData.phone} onChange={(e)=>setFormData({...formData, phone: e.target.value})} placeholder="Phone"/></div>
-                <div className="relative"><FaEnvelope className="absolute left-4 top-4 text-slate-400"/><input className={inputStyle} value={formData.email} onChange={(e)=>setFormData({...formData, email: e.target.value})} placeholder="Email"/></div>
-                <div className="relative"><FaUserFriends className="absolute left-4 top-4 text-slate-400"/><input className={inputStyle} value={formData.whomToMeet} onChange={(e)=>setFormData({...formData, whomToMeet: e.target.value})} placeholder="Whom to Meet"/></div>
+                <div className="relative"><FaUser className="absolute left-4 top-4 text-slate-400"/><input className={inputStyle} required value={formData.visitorName} onChange={(e)=>setFormData({...formData, visitorName: e.target.value})} placeholder="Visitor Name"/></div>
+                <div className="relative"><FaPhone className="absolute left-4 top-4 text-slate-400"/><input className={inputStyle} required value={formData.phone} onChange={(e)=>setFormData({...formData, phone: e.target.value})} placeholder="Phone"/></div>
+                <div className="relative"><FaEnvelope className="absolute left-4 top-4 text-slate-400"/><input className={inputStyle} required type="email" value={formData.email} onChange={(e)=>setFormData({...formData, email: e.target.value})} placeholder="Email"/></div>
+                <div className="relative"><FaUserFriends className="absolute left-4 top-4 text-slate-400"/><input className={inputStyle} required value={formData.whomToMeet} onChange={(e)=>setFormData({...formData, whomToMeet: e.target.value})} placeholder="Whom to Meet"/></div>
                 
                 <div className="relative flex items-center bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
                   <div className="flex items-center gap-3 w-full">
@@ -454,7 +497,7 @@ const MyMeetings = () => {
                 </div>
 
                 <div className="relative"><FaMapMarkerAlt className="absolute left-4 top-4 text-slate-400"/><input className={inputStyle} value={formData.address} onChange={(e)=>setFormData({...formData, address: e.target.value})} placeholder="Address"/></div>
-                <div className="relative md:col-span-2"><FaBullseye className="absolute left-4 top-4 text-slate-400"/><input className={inputStyle} value={formData.purpose} onChange={(e)=>setFormData({...formData, purpose: e.target.value})} placeholder="Purpose"/></div>
+                <div className="relative md:col-span-2"><FaBullseye className="absolute left-4 top-4 text-slate-400"/><input className={inputStyle} required value={formData.purpose} onChange={(e)=>setFormData({...formData, purpose: e.target.value})} placeholder="Purpose"/></div>
               </div>
               <div className="flex gap-4 pt-4">
                 <button type="button" onClick={() => setShowEditModal(false)} className="flex-1 py-4 rounded-2xl border border-slate-200 text-slate-500 font-bold hover:bg-slate-50">Cancel</button>

@@ -1,54 +1,56 @@
-// public/sw.js
+self.addEventListener("install", (event) => {
+  console.log("✅ SW Installed");
+  self.skipWaiting();
+});
 
-// Background me jab Spring Boot se push signal aayega, toh yeh trigger hoga
-self.addEventListener('push', function(event) {
-  // Default values agar kuch bhi data na mile
-  let title = '⏰ TIME IS UP!';
-  let body = 'Meeting has concluded.';
+self.addEventListener("activate", (event) => {
+  console.log("✅ SW Activated");
+  event.waitUntil(clients.claim());
+});
 
-  if (event.data) {
-    try {
-      // Pehle try karenge pure JSON parse karne ka
-      const rawData = event.data.text();
-      console.log("📥 Raw push data received in Service Worker:", rawData);
-      
-      const parsedData = JSON.parse(rawData);
-      
-      // Java backend se bhej rahe hain title aur body
-      if (parsedData.title) title = parsedData.title;
-      if (parsedData.body) body = parsedData.body;
-      
-    } catch (e) {
-      // Agar JSON nahi hai (jaise DevTools ka manual string), toh pure text ko body bana do
-      console.log("Fallback to text parsing due to:", e);
-      body = event.data.text();
+self.addEventListener("message", (event) => {
+  console.log("📨 Message received in SW");
+
+  self.registration.showNotification(
+    event.data.title,
+    {
+      body: event.data.body,
+      requireInteraction: true,
+      silent: false,
+      vibrate: [200, 100, 200],
+      icon: "/favicon.svg"
     }
-  }
-
-  const options = {
-    body: body,
-    icon: '/favicon.svg', // Aapki app ka logo ya icon
-    badge: '/favicon.svg',
-    vibrate: [300, 100, 300], // Mobile/Device vibration pattern
-    data: { dateOfArrival: Date.now() },
-    actions: [
-      { action: 'open', title: 'Open Dashboard' },
-      { action: 'close', title: 'Dismiss' }
-    ]
-  };
-
-  // Device par notification show karo
-  event.waitUntil(
-    self.registration.showNotification(title, options)
   );
 });
 
-// Jab user notification box par click karega tab dashboard kholne ke liye
-self.addEventListener('notificationclick', function(event) {
-  event.notification.close();
-  if (event.action !== 'close') {
-    event.waitUntil(
-      clients.openWindow('/') // Yeh user ko aapke website ke main page par le jayega
-    );
+self.addEventListener("push", (event) => {
+  console.log("📩 Push received!");
+
+  let title = "🚀 PUSH RECEIVED";
+  let body = "Default push body";
+
+  try {
+    if (event.data) {
+      const text = event.data.text();
+      console.log("📦 RAW PUSH:", text);
+
+      const parsed = JSON.parse(text);
+
+      title = parsed.title || title;
+      body = parsed.body || body;
+    }
+  } catch (err) {
+    console.error("❌ Push parse failed:", err);
   }
+
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      requireInteraction: true,
+      silent: false,
+      vibrate: [200, 100, 200],
+      icon: "/favicon.svg",
+      badge: "/favicon.svg"
+    })
+  );
 });
