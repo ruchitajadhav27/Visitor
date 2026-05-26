@@ -50,7 +50,7 @@ self.addEventListener("push", (event) => {
       silent: false,
       vibrate: [200, 100, 200],
       icon: "/favicon.svg",
-      badge: "/favicon.svg"
+      badge: "/logo2.png"
     })
   );
 });
