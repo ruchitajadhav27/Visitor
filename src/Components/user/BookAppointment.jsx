@@ -17,7 +17,7 @@ const BookAppointment = () => {
   const [visitHistory, setVisitHistory] = useState("");
   const [formData, setFormData] = useState({
     visitorName: "", phone: "", email: "", address: "", gender: "Male",
-    purpose: "Business Meeting", description: "", whomToMeet: "",
+    purpose: "", description: "", whomToMeet: "",
     idProof: "", reference: "Social Media", visitorPhoto: null , remark: "", resumeFile: ""
   });
 
@@ -34,18 +34,18 @@ const BookAppointment = () => {
   }, []);
 
   const fetchSlots = async () => {
-  try {
-    const res = await axios.get(`${API_URL}/api/appointments/available`);
-    const now = new Date();
-    const validSlots = res.data.filter(slot => {
-      const slotDateTime = new Date(`${slot.date} ${slot.timeIn}`);
-      return slotDateTime > now; 
-    });
-    setAvailableSlots(validSlots);
-  } catch (err) {
-    console.error("Error fetching slots", err);
-  }
-};
+    try {
+      const res = await axios.get(`${API_URL}/api/appointments/available`);
+      const now = new Date();
+      const validSlots = res.data.filter(slot => {
+        const slotDateTime = new Date(`${slot.date} ${slot.timeIn}`);
+        return slotDateTime > now; 
+      });
+      setAvailableSlots(validSlots);
+    } catch (err) {
+      console.error("Error fetching slots", err);
+    }
+  };
 
   const checkVisitHistory = async (email) => {
     if (!email || !email.includes("@")) return;
@@ -73,113 +73,117 @@ const BookAppointment = () => {
   };
 
   const handleResumeUpload = (e) => {
-  const file = e.target.files[0];
-  
-  if (file && file.type === "application/pdf") {
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setFormData({ ...formData, resumeFile: reader.result });
-      // Success toast sliding from the right
-      toast.success("Resume attached successfully!");
-    };
-    reader.readAsDataURL(file);
-  } else {
-    // Error toast sliding from the right instead of alert
-    toast.error("Please upload a PDF file only.");
-    // Clear the input so the user can try again
-    e.target.value = "";
-  }
-};
+    const file = e.target.files[0];
+    
+    if (file && file.type === "application/pdf") {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setFormData({ ...formData, resumeFile: reader.result });
+        toast.success("Resume attached successfully!");
+      };
+      reader.readAsDataURL(file);
+    } else {
+      toast.error("Please upload a PDF file only.");
+      e.target.value = "";
+    }
+  };
 
-  // --- NEW VALIDATION LOGIC ---
   const handlePhoneChange = (e) => {
-    const value = e.target.value.replace(/\D/g, ""); // Remove alphabets
+    const value = e.target.value.replace(/\D/g, ""); 
     if (value.length <= 10) {
       setFormData({ ...formData, phone: value });
     }
   };
 
   const handleSave = async (e) => {
-  e.preventDefault();
-  
-  // Validation Toasts
-  if (!selectedSlot) return toast.error("Please select a time slot");
-  
-  if (formData.phone.length !== 10) {
-    return toast.error("Phone number must be 10 digits.");
-  }
-
- if (!formData.email || formData.email.trim() === "") {
-    return toast.error("Email is required.");
-  }
-
-  // 2. Stronger Regex
-  // This requires a format like: name@domain.extension (min 2 chars for extension)
-  const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-  
-  if (!emailRegex.test(formData.email)) {
-    return toast.error("Invalid email format (e.g., name@gmail.com)");
-  }
-  if (formData.email.toLowerCase().endsWith(".co")) {
-    return toast.error("Did you mean .com? Please check your email.");
-  }
-
-  if (!formData.whomToMeet) {
-    return toast.error("Whom do you want to meet?");
-  }
-
-  // Promise Toast: Animates "Saving" and updates to "Success" on the same card
-  const bookingToast = toast.loading("Processing your booking...");
-
-  try {
-    const payload = { ...formData, visitHistory };
-    await axios.put(
-  `${API_URL}/api/appointments/book/${selectedSlot.id}`,
-  payload
-);
+    e.preventDefault();
     
-    // Update the existing side-toast to success
-    toast.success("Appointment Booked Successfully!", { id: bookingToast });
+    // Validation Toasts
+    if (!selectedSlot) return toast.error("Please select a time slot");
     
-    // Reset states
-    setSelectedSlot(null);
-    setVisitHistory("");
-    setFormData({
-      visitorName: "", phone: "", email: "", address: "", gender: "Male",
-      purpose: "Business Meeting", description: "", whomToMeet: "",
-      idProof: "", reference: "Social Media", visitorPhoto: null, remark: "", resumeFile: ""
-    });
-    fetchSlots();
-  } catch (err) {
-    toast.error("Booking failed. Please try again.", { id: bookingToast });
-  }
-};
+    if (formData.phone.length !== 10) {
+      return toast.error("Phone number must be 10 digits.");
+    }
+
+    if (!formData.email || formData.email.trim() === "") {
+      return toast.error("Email is required.");
+    }
+
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    
+    if (!emailRegex.test(formData.email)) {
+      return toast.error("Invalid email format (e.g., name@gmail.com)");
+    }
+    if (formData.email.toLowerCase().endsWith(".co")) {
+      return toast.error("Did you mean .com? Please check your email.");
+    }
+
+    // Purpose Field Strict Validation
+    if (!formData.purpose || formData.purpose.trim() === "") {
+      return toast.error("Please select a purpose for your visit.");
+    }
+
+    if (!formData.whomToMeet) {
+      return toast.error("Whom do you want to meet?");
+    }
+
+    // Dynamic Resume Validation Logic
+    if ((formData.purpose === "Interview" || formData.purpose === "Job Discussion") && !formData.resumeFile) {
+      return toast.error(`Resume is required for ${formData.purpose}!`);
+    }
+
+    const bookingToast = toast.loading("Processing your booking...");
+
+    try {
+      const payload = { ...formData, visitHistory };
+      await axios.put(
+        `${API_URL}/api/appointments/book/${selectedSlot.id}`,
+        payload
+      );
+      
+      toast.success("Appointment Booked Successfully!", { id: bookingToast });
+      
+      setSelectedSlot(null);
+      setVisitHistory("");
+      setFormData({
+        visitorName: "", phone: "", email: "", address: "", gender: "Male",
+        purpose: "", description: "", whomToMeet: "",
+        idProof: "", reference: "Social Media", visitorPhoto: null, remark: "", resumeFile: ""
+      });
+      fetchSlots();
+    } catch (err) {
+      toast.error("Booking failed. Please try again.", { id: bookingToast });
+    }
+  };
 
   const inputStyle = "w-full bg-slate-50 border border-slate-200 rounded-xl px-12 py-4 text-[#0F172A] outline-none focus:border-[#0F172A] focus:bg-white transition-all placeholder:text-slate-400";
   const iconStyle = "absolute left-4 top-1/2 -translate-y-1/2 text-[#0F172A]/60 group-focus-within:text-[#0F172A] transition-colors";
+  const starStyle = "absolute right-4 top-1/2 -translate-y-1/2 text-red-500 font-bold text-lg pointer-events-none";
+
+  const isResumeRequired = formData.purpose === "Interview" || formData.purpose === "Job Discussion";
 
   return (
     <div className="space-y-8 animate-fadeIn pb-20" style={{ fontFamily: "'Montserrat', sans-serif" }}>
       <Toaster 
-                    position="top-right"
-                    reverseOrder={false}
-                    gutter={12}
-                    toastOptions={{
-                      style: {
-                        marginRight: '-10px', // Pulls it closer to the right edge
-                        fontFamily: "'Montserrat', sans-serif",
-                        fontWeight: '600',
-                        fontSize: '14px',
-                        borderRadius: '16px 0px 0px 16px', // Rounded only on the left side for a "drawer" look
-                        background: '#0F172A',
-                        color: '#fff',
-                        padding: '20px',
-                        boxShadow: '-10px 0px 30px rgba(0,0,0,0.2)', // Shadow cast to the left
-                        border: '1px solid rgba(255, 255, 255, 0.1)',
-                        borderRight: 'none', // Remove border on the edge touching the screen
-                      },
-                    }} 
-                  />
+        position="top-right"
+        reverseOrder={false}
+        gutter={12}
+        toastOptions={{
+          style: {
+            marginRight: '-10px', 
+            fontFamily: "'Montserrat', sans-serif",
+            fontWeight: '600',
+            fontSize: '14px',
+            borderRadius: '16px 0px 0px 16px', 
+            background: '#0F172A',
+            color: '#fff',
+            padding: '20px',
+            boxShadow: '-10px 0px 30px rgba(0,0,0,0.2)', 
+            border: '1px solid rgba(255, 255, 255, 0.1)',
+            borderRight: 'none', 
+          },
+        }} 
+      />
       
       <div>
         <h1 className="text-3xl font-bold text-[#0F172A]">
@@ -192,7 +196,7 @@ const BookAppointment = () => {
         <div className="lg:col-span-2 space-y-6">
           <div className="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-xl">
             <h3 className="text-lg font-bold text-[#0F172A] mb-6 flex items-center gap-2">
-              <FaClock className="text-[#E25A45]" /> Available Slots
+              <FaClock className="text-[#E25A45]" /> Available Slots <span className="text-red-500 text-sm">*</span>
             </h3>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {availableSlots.map((slot) => (
@@ -240,7 +244,9 @@ const BookAppointment = () => {
                   <div className="relative group">
                     <FaUser className={iconStyle} />
                     <input type="text" placeholder="Visitor Name" required className={inputStyle} 
+                      value={formData.visitorName}
                       onChange={(e)=>setFormData({...formData, visitorName: e.target.value})}/>
+                    {!formData.visitorName && <span className={starStyle}>*</span>}
                   </div>
                   <div className="relative group">
                     <FaPhone className={iconStyle} />
@@ -252,56 +258,71 @@ const BookAppointment = () => {
                       value={formData.phone}
                       onChange={handlePhoneChange} 
                     />
+                    {!formData.phone && <span className={starStyle}>*</span>}
                   </div>
                 </div>
 
                 <div className="relative group">
                   <FaEnvelope className={iconStyle} />
                   <input type="email" placeholder="Email" required className={inputStyle} 
+                    value={formData.email}
                     onChange={(e)=>setFormData({...formData, email: e.target.value})}
                     onBlur={(e) => checkVisitHistory(e.target.value)}
                     />
+                  {!formData.email && <span className={starStyle}>*</span>}
                 </div>
 
                 <div className="relative group">
                   <FaMapMarkerAlt className={iconStyle} />
                   <input type="text" placeholder="Address" required className={inputStyle} 
+                    value={formData.address}
                     onChange={(e)=>setFormData({...formData, address: e.target.value})}/>
+                  {!formData.address && <span className={starStyle}>*</span>}
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="relative group">
                     <FaVenusMars className={iconStyle} />
-                    <select className={`${inputStyle} appearance-none`} onChange={(e)=>setFormData({...formData, gender: e.target.value})}>
+                    <select className={`${inputStyle} appearance-none`} value={formData.gender} onChange={(e)=>setFormData({...formData, gender: e.target.value})}>
                       <option>Male</option>
                       <option>Female</option>
                     </select>
                   </div>
+                  
+                  {/* 🌟 PURPOSE SELECT WITH FIXED RED STAR */}
                   <div className="relative group">
                     <FaBullseye className={iconStyle} />
-                    <select className={`${inputStyle} appearance-none`} onChange={(e)=>setFormData({...formData, purpose: e.target.value})}>
-                      <option>Business Meeting</option>
-                      <option>Interview</option>
-                      <option>Course Inquiry</option>
-                      <option>Job Discussion</option>
-                      <option>Client Visit</option>
+                    <select 
+                      required
+                      className={`${inputStyle} appearance-none pr-10`} 
+                      value={formData.purpose} 
+                      onChange={(e)=>setFormData({...formData, purpose: e.target.value})}
+                    >
+                      <option value="">Select Purpose</option>
+                      <option value="Business Meeting">Business Meeting</option>
+                      <option value="Interview">Interview</option>
+                      <option value="Course Inquiry">Course Inquiry</option>
+                      <option value="Job Discussion">Job Discussion</option>
+                      <option value="Client Visit">Client Visit</option>
                     </select>
+                    {!formData.purpose && <span className={starStyle}>*</span>}
                   </div>
                 </div>
 
                 <div className="relative group">
                   <FaAlignLeft className="absolute left-4 top-6 text-[#0F172A]/60 group-focus-within:text-[#0F172A]" />
                   <textarea placeholder="Description" rows="3" className={`${inputStyle} py-5`}
+                    value={formData.description}
                     onChange={(e)=>setFormData({...formData, description: e.target.value})}></textarea>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* WHOM TO MEET DROPDOWN */}
+                  {/* 🌟 WHOM TO MEET SELECT WITH FIXED RED STAR */}
                   <div className="relative group">
                     <FaUserFriends className={iconStyle} />
                     <select 
                         required 
-                        className={`${inputStyle} appearance-none`} 
+                        className={`${inputStyle} appearance-none pr-10`} 
                         onChange={(e)=>setFormData({...formData, whomToMeet: e.target.value})}
                         value={formData.whomToMeet}
                     >
@@ -311,17 +332,19 @@ const BookAppointment = () => {
                         <option value="Abhijit Sir">Abhijit Sir</option>
                         <option value="Gudiya Mam">Gudiya Mam</option>
                     </select>
+                    {!formData.whomToMeet && <span className={starStyle}>*</span>}
                   </div>
                   <div className="relative group">
                     <FaIdCard className={iconStyle} />
                     <input type="text" placeholder="ID proof" className={inputStyle} 
+                      value={formData.idProof}
                       onChange={(e)=>setFormData({...formData, idProof: e.target.value})}/>
                   </div>
                 </div>
 
                 <div className="relative group">
                   <FaShareAlt className={iconStyle} />
-                  <select className={`${inputStyle} appearance-none`} onChange={(e)=>setFormData({...formData, reference: e.target.value})}>
+                  <select className={`${inputStyle} appearance-none`} value={formData.reference} onChange={(e)=>setFormData({...formData, reference: e.target.value})}>
                     <option>Social Media</option>
                     <option>Friend</option>
                     <option>Advertisement</option>
@@ -360,13 +383,24 @@ const BookAppointment = () => {
                   <div className="relative group">
                     <input type="file" id="resumeInput" className="hidden" accept=".pdf" onChange={handleResumeUpload}/>
                     <button type="button" onClick={()=>document.getElementById('resumeInput').click()} 
-                        className={`w-full flex items-center justify-center gap-3 rounded-xl py-4 font-bold transition-all ${formData.resumeFile ? 'bg-blue-500 text-white' : 'bg-slate-100 text-slate-700 border border-dashed border-slate-300'}`}>
+                        className={`w-full flex items-center justify-center gap-3 rounded-xl py-4 font-bold transition-all ${
+                          formData.resumeFile 
+                            ? 'bg-blue-500 text-white' 
+                            : isResumeRequired 
+                              ? 'bg-orange-50 text-orange-700 border border-dashed border-orange-300 hover:bg-orange-100' 
+                              : 'bg-slate-100 text-slate-700 border border-dashed border-slate-300'
+                        }`}>
                         <FaAlignLeft /> {formData.resumeFile ? "Resume Uploaded" : "Upload Resume (PDF)"}
                     </button>
+                    {/* Dynamic Red Star for Resume if Interview/Job Discussion is selected */}
+                    {isResumeRequired && !formData.resumeFile && (
+                      <span className="absolute right-4 top-1/2 -translate-y-1/2 text-red-500 font-bold text-lg pointer-events-none">*</span>
+                    )}
                   </div>
                   <div className="relative group">
                     <FaPen className={iconStyle} />
                     <input type="text" placeholder="Remark (optional)" className={inputStyle} 
+                      value={formData.remark}
                       onChange={(e)=>setFormData({...formData, remark: e.target.value})}/>
                   </div>
                 </div>
