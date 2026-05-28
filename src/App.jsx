@@ -8,6 +8,8 @@ import Login from "./pages/Login";
 import UserLogin from "./pages/UserLogin";
 import AdminDashboard from "./Components/admin/AdminDashboard";
 import UserDashboard from "./Components/user/UserDashboard";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import TermsOfService from "./pages/TermsOfService";
 
 function AppContent() {
   const navigate = useNavigate();
@@ -68,6 +70,8 @@ function AppContent() {
 
       <Route path="/admin" element={isAdminLoggedIn ? <AdminDashboard onLogout={handleAdminLogout} /> : <Navigate to="/admin-login" />} />
       <Route path="/user" element={isUserLoggedIn ? <UserDashboard onLogout={handleUserLogout} /> : <Navigate to="/user-login" />} />
+      <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+      <Route path="/terms-of-service" element={<TermsOfService />} />
       <Route path="*" element={<Navigate to="/" />} />
     </Routes>
   );

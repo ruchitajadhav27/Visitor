@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Users, ArrowRight, ShieldCheck, CheckCircle, Lock, Search, FileText } from "lucide-react";
+import { Users, ArrowRight, ShieldCheck, CheckCircle, Lock, Search, FileText, Phone, Mail, Send, User, MessageSquare } from "lucide-react";
 import API_URL from "../../api";
 import toast, { Toaster } from "react-hot-toast";
 
@@ -175,7 +175,7 @@ export default function Home() {
     
     // Basic validation
     if (!form.email || !form.message) {
-      alert("Please fill in at least your email and message.");
+      toast.error("Please fill in at least your email and message.");
       return;
     }
 
@@ -193,15 +193,14 @@ export default function Home() {
       const data = await response.json();
 
       if (response.ok) {
-        alert("Enquiry Sent Successfully!");
-        // Clear the form after success
+        toast.success("Enquiry Sent Successfully!");
         setForm({ firstName: "", lastName: "", mobile: "", email: "", message: "" });
       } else {
-        alert("Server Error: " + (data.error || "Failed to send message"));
+        toast.error("Server Error: " + (data.error || "Failed to send message"));
       }
     } catch (error) {
       console.error("Connection Error:", error);
-      alert("Could not connect to the server. Please ensure the backend is running.");
+      toast.error("Could not connect to the server. Please ensure the backend is running.");
     } finally {
       setLoading(false);
     }
@@ -209,66 +208,63 @@ export default function Home() {
 
   return (
     <div className="min-h-screen w-full bg-white">
+      <Toaster position="top-right" />
       <HeroSection />
       <AboutDetectiveSection />
       <CourseCardsSection />
       
       {/* Contact Section */}
-      <div id="contact" className="px-6 md:px-12 lg:px-24 pb-16 md:pb-20 pt-10 md:pt-6">
-        <h2 className="text-center text-3xl md:text-4xl font-bold mb-8 md:mb-12 text-gray-900">Send us a message</h2>
-        <div className="max-w-4xl mx-auto space-y-4 md:space-y-8">
-          <div className="grid md:grid-cols-2 gap-4 md:gap-8">
-            <input 
-              className="border-2 px-5 py-3 md:px-6 md:py-4 rounded-xl md:rounded-2xl w-full outline-none focus:border-orange-500 transition-colors" 
-              name="firstName" 
-              value={form.firstName} // Bind value for clearing
-              placeholder="First Name" 
-              onChange={handleChange} 
-            />
-            <input 
-              className="border-2 px-5 py-3 md:px-6 md:py-4 rounded-xl md:rounded-2xl w-full outline-none focus:border-orange-500 transition-colors" 
-              name="lastName" 
-              value={form.lastName}
-              placeholder="Last Name" 
-              onChange={handleChange} 
-            />
+      <section id="contact" className="w-full bg-white py-8 md:py-12 px-6 md:px-12 lg:px-24">
+        <div className="max-w-2xl mx-auto">
+          {/* Header */}
+          <div className="text-center mb-10">
+            <h2 className="text-3xl md:text-5xl font-bold text-gray-900">Get in Touch</h2>
+            <p className="text-gray-500 mt-3 text-sm md:text-base">We'd love to hear from you. Send us a message!</p>
           </div>
-          <div className="grid md:grid-cols-2 gap-4 md:gap-8">
-            <input 
-              className="border-2 px-5 py-3 md:px-6 md:py-4 rounded-xl md:rounded-2xl w-full outline-none focus:border-orange-500 transition-colors" 
-              name="mobile" 
-              value={form.mobile}
-              placeholder="Mobile" 
-              onChange={handleChange} 
-            />
-            <input 
-              className="border-2 px-5 py-3 md:px-6 md:py-4 rounded-xl md:rounded-2xl w-full outline-none focus:border-orange-500 transition-colors" 
-              name="email" 
-              type="email"
-              value={form.email}
-              placeholder="Email" 
-              onChange={handleChange} 
-            />
-          </div>
-          <textarea 
-            className="w-full border-2 px-5 py-3 md:px-6 md:py-4 rounded-xl md:rounded-2xl outline-none focus:border-orange-500 transition-colors" 
-            rows="5" 
-            name="message" 
-            value={form.message}
-            placeholder="Message" 
-            onChange={handleChange}
-          ></textarea>
-          <div className="flex justify-center pt-4 md:pt-6">
-            <button 
-              onClick={handleSubmit} 
+
+          {/* Form Card */}
+          <div className="bg-white rounded-3xl p-8 md:p-10 shadow-2xl border border-orange-50">
+            <div className="grid md:grid-cols-2 gap-5">
+              <div className="relative group">
+                <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-orange-400 transition-colors"><User size={16} /></div>
+                <input className="w-full bg-gray-50 border border-gray-200 pl-10 pr-4 py-3.5 rounded-xl outline-none focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-100 transition-all text-sm placeholder-gray-400"
+                  name="firstName" value={form.firstName} placeholder="First Name" onChange={handleChange} />
+              </div>
+              <div className="relative group">
+                <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-orange-400 transition-colors"><User size={16} /></div>
+                <input className="w-full bg-gray-50 border border-gray-200 pl-10 pr-4 py-3.5 rounded-xl outline-none focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-100 transition-all text-sm placeholder-gray-400"
+                  name="lastName" value={form.lastName} placeholder="Last Name" onChange={handleChange} />
+              </div>
+              <div className="relative group">
+                <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-orange-400 transition-colors"><Phone size={16} /></div>
+                <input className="w-full bg-gray-50 border border-gray-200 pl-10 pr-4 py-3.5 rounded-xl outline-none focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-100 transition-all text-sm placeholder-gray-400"
+                  name="mobile" value={form.mobile} placeholder="Mobile Number" onChange={handleChange} />
+              </div>
+              <div className="relative group">
+                <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-orange-400 transition-colors"><Mail size={16} /></div>
+                <input className="w-full bg-gray-50 border border-gray-200 pl-10 pr-4 py-3.5 rounded-xl outline-none focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-100 transition-all text-sm placeholder-gray-400"
+                  name="email" type="email" value={form.email} placeholder="Email Address" onChange={handleChange} />
+              </div>
+              <div className="relative group md:col-span-2">
+                <div className="absolute left-4 top-4 text-gray-300 group-focus-within:text-orange-400 transition-colors"><MessageSquare size={16} /></div>
+                <textarea className="w-full bg-gray-50 border border-gray-200 pl-10 pr-4 py-3.5 rounded-xl outline-none focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-100 transition-all text-sm placeholder-gray-400 resize-none"
+                  rows="5" name="message" value={form.message} placeholder="Write your message here..." onChange={handleChange} />
+              </div>
+            </div>
+            <button
+              onClick={handleSubmit}
               disabled={loading}
-              className={`w-full md:w-auto bg-orange-500 text-white px-10 md:px-16 py-3 md:py-4 rounded-xl md:rounded-2xl text-lg md:text-xl font-bold flex items-center justify-center gap-4 hover:bg-orange-600 transition-all active:scale-95 ${loading ? 'opacity-70 cursor-not-allowed' : ''}`}
+              className={`mt-6 w-full bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white py-4 rounded-xl font-bold text-base flex items-center justify-center gap-3 transition-all active:scale-95 shadow-lg shadow-orange-200 ${loading ? 'opacity-70 cursor-not-allowed' : ''}`}
             >
-              {loading ? "Sending..." : "Send"} <ArrowRight />
+              {loading ? (
+                <><span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></span> Sending...</>
+              ) : (
+                <>Send Message <Send size={18} /></>
+              )}
             </button>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Phone, Mail, MapPin, ArrowRight } from 'lucide-react';
 
 const Footer = () => {
@@ -11,11 +12,11 @@ const Footer = () => {
   ];
 
   const businessHours = [
-    { day: 'Monday', time: '9:00 - 18:00' },
-    { day: 'Tuesday', time: '9:00 - 18:00' },
-    { day: 'Wednesday', time: '9:00 - 18:00' },
-    { day: 'Thursday', time: '9:00 - 18:00' },
-    { day: 'Friday', time: '9:00 - 18:00' },
+    { day: 'Monday', time: '09:00 AM - 18:00 PM' },
+    { day: 'Tuesday', time: '09:00 AM - 18:00 PM' },
+    { day: 'Wednesday', time: '09:00 AM - 18:00 PM' },
+    { day: 'Thursday', time: '09:00 AM - 18:00 PM' },
+    { day: 'Friday', time: '09:00 AM - 18:00 PM' },
   ];
 
   // Official brand logos with exact corporate hex colors and structures
@@ -73,7 +74,7 @@ const Footer = () => {
   ];
 
   return (
-    <footer className="w-full bg-white font-sans border-t border-gray-100">
+    <footer className="w-full bg-gradient-to-br from-orange-50 via-white to-orange-50 font-sans border-t border-gray-100">
       {/* Decorative top bar with gradient matching orange/purple components */}
       <div className="w-full h-1.5 bg-gradient-to-r from-purple-500 via-orange-500 to-purple-600"></div>
 
@@ -140,8 +141,8 @@ const Footer = () => {
             <h3 className="text-sm font-bold uppercase tracking-wider text-gray-900 mb-6">Business Hours</h3>
             <ul className="space-y-2">
               {businessHours.map((item) => (
-                <li key={item.day} className="flex justify-between text-gray-600 text-sm border-b border-gray-50 pb-1">
-                  <span className="font-medium text-gray-500">{item.day}</span>
+                <li key={item.day} className="text-gray-600 text-sm flex">
+                  <span className="font-medium text-gray-700 w-24">{item.day}</span>
                   <span className="font-medium">{item.time}</span>
                 </li>
               ))}
@@ -175,8 +176,8 @@ const Footer = () => {
             © {new Date().getFullYear()} Nexus Training Centre. All rights reserved.
           </p>
           <div className="flex gap-6">
-            <a href="#" className="text-gray-400 hover:text-gray-600 text-xs transition-colors font-medium">Privacy Policy</a>
-            <a href="#" className="text-gray-400 hover:text-gray-600 text-xs transition-colors font-medium">Terms of Service</a>
+            <Link to="/privacy-policy" className="text-gray-400 hover:text-gray-600 text-xs transition-colors font-medium">Privacy Policy</Link>
+            <Link to="/terms-of-service" className="text-gray-400 hover:text-gray-600 text-xs transition-colors font-medium">Terms of Service</Link>
           </div>
         </div>
       </div>
