@@ -7,6 +7,7 @@ import ManageSlots from "./ManageSlots";
 import VisitorHistory from "./VisitorHistory";
 import AdminNotificationPage from "./AdminNotificationPage";
 import InternalMeetings from "./InternalMeetings";
+import Reports from "./Reports";
 
 const AdminDashboard = ({ onLogout }) => { 
   const [activeTab, setActiveTab] = useState("dashboard");
@@ -19,6 +20,7 @@ const AdminDashboard = ({ onLogout }) => {
       case "internal-log": return <InternalMeetings />;
       case "management": return <VisitorManagement />;
       case "history" :return <VisitorHistory />
+      case "reports": return <Reports />;
       case "notifications": 
       return <AdminNotificationPage setActiveTab={setActiveTab} />;
       default: return <DashboardHome />;
