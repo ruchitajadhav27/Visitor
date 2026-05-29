@@ -3,7 +3,7 @@ import axios from "axios";
 import { 
   FaSearch, FaChevronLeft, FaChevronRight, FaEdit, 
   FaTrashAlt, FaEye, FaTimes, FaUserCircle, FaCheckCircle,
-  FaUserTie, FaClock, FaIdBadge, FaCalendarAlt
+  FaUserTie, FaClock, FaIdBadge, FaCalendarAlt, FaFilePdf, FaDownload
 } from "react-icons/fa";
 import toast, { Toaster } from "react-hot-toast";
 import API_URL from "../../api";
@@ -27,6 +27,7 @@ const VisitorManagement = () => {
     const fetchData = async () => {
       try {
         const response = await axios.get(`${API_URL}/api/appointments/booked`);
+        console.log("Sample visitor data:", response.data[0]);
         setVisitors(response.data);
       } catch (error) {
         console.error("Error fetching data:", error);
@@ -78,6 +79,23 @@ const VisitorManagement = () => {
       toast.success(`Status updated to ${editData.status}`, { id: updateToast });
     } catch (error) {
       toast.error("Failed to update status.", { id: updateToast });
+    }
+  };
+
+  const openPdf = (base64String) => {
+    try {
+      const base64WithoutPrefix = base64String.includes(",") ? base64String.split(",")[1] : base64String;
+      const byteCharacters = atob(base64WithoutPrefix);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: 'application/pdf' });
+      const fileURL = URL.createObjectURL(blob);
+      window.open(fileURL, '_blank');
+    } catch (e) {
+      alert("Could not open PDF preview.");
     }
   };
 
@@ -194,7 +212,7 @@ const VisitorManagement = () => {
         >
           <span>🚫</span>
           <span className="hidden sm:inline">Cancel Meetings by Date</span>
-          <span className="sm:hidden">Cancel by Date</span>
+          <span className="sm:hidden">Cancel Meeting by Date</span>
         </button>
 
         <div className="relative w-full lg:max-w-sm">
@@ -461,45 +479,70 @@ const VisitorManagement = () => {
 
       {/* --- VISITOR DETAILS MODAL --- */}
       {showModal && selectedVisitor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between p-5 md:p-6 border-b border-slate-100 sticky top-0 bg-white z-10">
-              <h2 className="text-lg md:text-xl font-bold text-[#E25A45]">Visitor Details</h2>
-              <button onClick={() => setShowModal(false)} className="px-4 py-2 md:px-6 md:py-2.5 bg-[#0F172A] text-white rounded-xl text-xs md:text-sm font-bold">Close</button>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/60 backdrop-blur-sm p-4">
+          <div className="bg-white w-full max-w-lg rounded-[2rem] shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div className="bg-[#0F172A] p-5 flex justify-between items-center text-white shrink-0">
+              <h3 className="font-bold text-xs tracking-wide uppercase">Visitor Profile</h3>
+              <button onClick={() => setShowModal(false)} className="text-xl hover:text-[#E25A45] transition-colors"><FaTimes size={18}/></button>
             </div>
-            <div className="p-5 md:p-8 grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
-              <div className="flex flex-col items-center gap-3">
-                <div className="w-24 h-24 md:w-32 md:h-32 rounded-2xl border-4 border-slate-50 overflow-hidden shadow-lg bg-white relative">
+
+            <div className="p-6 overflow-y-auto no-scrollbar space-y-6">
+              <div className="flex items-center gap-5">
+                <div className="w-20 h-20 rounded-2xl overflow-hidden border-2 border-slate-100 shadow-md flex items-center justify-center shrink-0">
                   {selectedVisitor.visitorPhoto ? (
-                    <img src={selectedVisitor.visitorPhoto} alt="Visitor" className="absolute inset-0 w-full h-full object-cover" />
+                    <img src={selectedVisitor.visitorPhoto} className="w-full h-full object-cover" alt="Profile" />
                   ) : (
-                    <div className="w-full h-full bg-slate-100 flex items-center justify-center text-slate-300">
-                      <span className="text-3xl font-bold text-[#E25A45]">{selectedVisitor.visitorName?.charAt(0).toUpperCase()}</span>
-                    </div>
+                    <span className="text-3xl font-bold text-[#E25A45]">{selectedVisitor.visitorName?.charAt(0).toUpperCase()}</span>
                   )}
                 </div>
-                <span className={`px-4 py-1 rounded-full text-[10px] font-bold border ${getStatusStyles(selectedVisitor.status)}`}>
-                  {selectedVisitor.status}
-                </span>
+                <div className="min-w-0">
+                  <h4 className="text-base font-bold text-[#0F172A] truncate">{selectedVisitor.visitorName}</h4>
+                  <p className="text-[10px] text-slate-400 font-medium truncate">{selectedVisitor.email}</p>
+                  <span className="inline-block mt-2 px-3 py-1 bg-emerald-50 text-emerald-600 text-[9px] font-black rounded-full border border-emerald-100 uppercase">
+                    {selectedVisitor.visitHistory || "History"}
+                  </span>
+                </div>
               </div>
-              <div className="md:col-span-2 grid grid-cols-2 gap-y-4 md:gap-y-6 gap-x-4">
+
+              <div className="grid grid-cols-2 gap-3 border-t border-slate-100 pt-6">
                 {[
                   { label: "Visitor ID", value: selectedVisitor.displayId },
-                  { label: "Full Name", value: selectedVisitor.visitorName },
                   { label: "Phone", value: selectedVisitor.phone },
-                  { label: "Email", value: selectedVisitor.email },
-                  { label: "Whom to Meet", value: selectedVisitor.whomToMeet },
+                  { label: "Gender", value: selectedVisitor.gender },
+                  { label: "Host", value: selectedVisitor.whomToMeet },
                   { label: "Purpose", value: selectedVisitor.purpose },
                   { label: "Date", value: selectedVisitor.date },
-                  { label: "Time Slot", value: `${selectedVisitor.timeIn} - ${selectedVisitor.timeOut}` },
-                  { label: "Address", value: selectedVisitor.address, full: true },
+                  { label: "Schedule", value: `${selectedVisitor.timeIn} - ${selectedVisitor.timeOut}` },
                 ].map((item, idx) => (
-                  <div key={idx} className={`${item.full ? "col-span-2" : "col-span-1"} min-w-0`}>
-                    <p className="text-[9px] md:text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">{item.label}</p>
-                    <p className="text-xs md:text-sm font-semibold text-slate-700 break-words leading-tight">{item.value || "---"}</p>
+                  <div key={idx} className="bg-slate-50/80 p-3 rounded-xl border-l-4 border-[#E25A45]">
+                    <p className="text-[9px] font-black text-[#0F172A]/40 uppercase mb-0.5">{item.label}</p>
+                    <p className="text-[11px] font-bold text-slate-700 truncate">{item.value || "---"}</p>
                   </div>
                 ))}
+                <div className="col-span-2 bg-slate-50/80 p-3 rounded-xl border border-dashed border-slate-200">
+                  <p className="text-[9px] font-black text-[#0F172A]/40 uppercase mb-1">Address</p>
+                  <p className="text-[11px] font-medium text-slate-600 leading-relaxed">{selectedVisitor.address || "No address provided."}</p>
+                </div>
               </div>
+
+              {selectedVisitor.resumeFile && (
+                <div className="p-4 bg-slate-50 rounded-2xl flex items-center justify-between border border-slate-100">
+                  <div className="flex items-center gap-3">
+                    <FaFilePdf size={18} className="text-[#E25A45]" />
+                    <span className="text-[10px] font-bold text-slate-700">RESUME.PDF</span>
+                  </div>
+                  <div className="flex gap-2">
+                    <button onClick={() => openPdf(selectedVisitor.resumeFile)} className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-[9px] font-bold">View</button>
+                    <a href={selectedVisitor.resumeFile} download={`Resume_${selectedVisitor.visitorName}.pdf`} className="px-3 py-1.5 bg-[#E25A45] text-white rounded-lg text-[9px] font-bold shadow-md flex items-center gap-1">
+                      <FaDownload size={9}/> Save
+                    </a>
+                  </div>
+                </div>
+              )}
+
+              <button onClick={() => setShowModal(false)} className="w-full py-3.5 bg-[#0F172A] text-white rounded-xl text-[11px] font-bold uppercase tracking-widest active:scale-[0.98] transition-all">
+                Close Record
+              </button>
             </div>
           </div>
         </div>
