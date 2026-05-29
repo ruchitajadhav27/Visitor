@@ -17,6 +17,8 @@ const VisitorManagement = () => {
   const [showModal, setShowModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editData, setEditData] = useState({ id: "", status: "" });
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [cancelDate, setCancelDate] = useState("");
 
   const editableStatuses = ["Pending", "Approved", "On-Hold", "Declined", "Visited", "Not Visited"];
   const statuses = ["All", "Pending", "Approved", "On-Hold", "Declined", "Visited", "Not Visited"];
@@ -89,6 +91,35 @@ const VisitorManagement = () => {
     setShowModal(true);
   };
 
+  const handleCancelByDate = async () => {
+    if (!cancelDate) return;
+    const targeted = visitors.filter(
+      (v) => v.date?.startsWith(cancelDate) && (v.status === "Approved" || v.status === "Pending")
+    );
+    if (targeted.length === 0) {
+      toast.error("No active meetings found for selected date.");
+      return;
+    }
+    const loadingToast = toast.loading(`Cancelling ${targeted.length} meeting(s)...`);
+    try {
+      await Promise.all(
+        targeted.map((v) =>
+          axios.put(`${API_URL}/api/appointments/status/${v.id || v._id}`, { status: "Declined" })
+        )
+      );
+      setVisitors((prev) =>
+        prev.map((v) =>
+          targeted.find((m) => (m.id || m._id) === (v.id || v._id)) ? { ...v, status: "Declined" } : v
+        )
+      );
+      toast.success(`${targeted.length} meeting(s) cancelled.`, { id: loadingToast });
+      setShowCancelModal(false);
+      setCancelDate("");
+    } catch (err) {
+      toast.error("Failed to cancel some meetings.", { id: loadingToast });
+    }
+  };
+
   const handleDeleteVisitor = (id) => {
     toast((t) => (
       <div className="flex flex-col gap-3 p-1">
@@ -157,6 +188,14 @@ const VisitorManagement = () => {
             Visitor <span className="text-[#E25A45]">Records</span>
           </h1>
         </div>
+        <button
+          onClick={() => setShowCancelModal(true)}
+          className="flex items-center gap-2 px-4 py-2.5 bg-orange-50 text-[#E25A45] hover:bg-[#E25A45] hover:text-white border border-[#E25A45]/30 hover:border-[#E25A45] rounded-xl text-xs font-bold transition-all whitespace-nowrap"
+        >
+          <span>🚫</span>
+          <span className="hidden sm:inline">Cancel Meetings by Date</span>
+          <span className="sm:hidden">Cancel by Date</span>
+        </button>
 
         <div className="relative w-full lg:max-w-sm">
           <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -330,6 +369,52 @@ const VisitorManagement = () => {
           </div>
         ))}
       </div>
+
+      {/* --- CANCEL BY DATE MODAL --- */}
+      {showCancelModal && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#0F172A]/50 backdrop-blur-sm p-4">
+          <div className="bg-white w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden">
+            <div className="bg-[#0F172A] py-5 px-6 text-white">
+              <h3 className="text-base font-bold">🚫 Cancel Meetings by Date</h3>
+              <p className="text-[11px] text-slate-400 mt-1">All Approved & Pending meetings on selected date will be Declined.</p>
+            </div>
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">Select Date</label>
+                <div className="relative">
+                  <FaCalendarAlt className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="date"
+                    value={cancelDate}
+                    onChange={(e) => setCancelDate(e.target.value)}
+                    className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:border-red-400"
+                  />
+                </div>
+                {cancelDate && (
+                  <p className="text-[11px] text-slate-500 mt-2 font-medium">
+                    {visitors.filter((v) => v.date?.startsWith(cancelDate) && (v.status === "Approved" || v.status === "Pending")).length} active meeting(s) found
+                  </p>
+                )}
+              </div>
+              <div className="flex gap-3 pt-2">
+                <button
+                  onClick={() => { setShowCancelModal(false); setCancelDate(""); }}
+                  className="flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl text-sm font-semibold hover:bg-slate-200 transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleCancelByDate}
+                  disabled={!cancelDate}
+                  className="flex-1 py-3 bg-red-500 text-white rounded-xl text-sm font-bold hover:bg-red-600 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  Confirm Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* --- STATUS EDIT MODAL --- */}
       {showEditModal && (
