@@ -39,3 +39,13 @@ body {
     -ms-overflow-style: none;  /* IE and Edge */
     scrollbar-width: none;  /* Firefox */
 }
+
+/* Hide scrollbars globally while preserving scrolling */
+*::-webkit-scrollbar {
+  width: 0px;
+  height: 0px;
+}
+* {
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+}
