@@ -54,8 +54,8 @@ const Sidebar = ({ activeTab, setActiveTab, onLogout, isOpen, setIsOpen }) => {
           ))}
         </nav>
 
-        <div className="p-6 border-t border-white/5">
-          <button onClick={onLogout} className="w-full h-12 flex items-center gap-4 px-6 rounded-xl font-bold text-sm text-slate-400 hover:text-white hover:bg-red-500/10 transition-all">
+        <div className="p-4 border-t border-white/5">
+          <button onClick={onLogout} className="w-full h-10 flex items-center gap-4 px-6 rounded-lg font-bold text-sm text-slate-400 hover:text-white hover:bg-red-500/10 transition-all">
             <FaSignOutAlt /> <span>Logout</span>
           </button>
         </div>
