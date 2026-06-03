@@ -31,6 +31,8 @@ const BookAppointment = () => {
 
   useEffect(() => {
     fetchSlots();
+    const interval = setInterval(fetchSlots, 2000);
+    return () => clearInterval(interval);
   }, []);
 
   const fetchSlots = async () => {
@@ -41,7 +43,24 @@ const BookAppointment = () => {
         const slotDateTime = new Date(`${slot.date} ${slot.timeIn}`);
         return slotDateTime > now; 
       });
-      setAvailableSlots(validSlots);
+
+      const sorted = validSlots.sort((a, b) => {
+        const parseSlot = (slot) => {
+          const [datePart] = slot.date.split('T');
+          const timeMatch = slot.timeIn.match(/(\d+):(\d+)\s*(AM|PM)/i);
+          if (!timeMatch) return new Date(datePart).getTime();
+          let [, h, m, mod] = timeMatch;
+          h = parseInt(h); m = parseInt(m);
+          if (mod.toUpperCase() === 'PM' && h < 12) h += 12;
+          if (mod.toUpperCase() === 'AM' && h === 12) h = 0;
+          const d = new Date(datePart);
+          d.setHours(h, m, 0, 0);
+          return d.getTime();
+        };
+        return parseSlot(a) - parseSlot(b);
+      });
+
+      setAvailableSlots(sorted);
     } catch (err) {
       console.error("Error fetching slots", err);
     }
