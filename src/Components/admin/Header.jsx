@@ -174,7 +174,7 @@ const Header = ({ setActiveTab, onMenuClick , onLogout}) => {
         </button>
 
         <h1 className="text-[#0F172A] font-bold text-sm sm:text-lg md:text-2xl tracking-tight leading-tight">
-          <span className="hidden sm:inline">Visitor <span className="text-[#E25A45]">Integrated</span> Management System</span>
+          <span className="hidden sm:inline">Integrated <span className="text-[#E25A45]">Visitor</span> Management System</span>
           <span className="sm:hidden">VIMS <span className="text-[#E25A45]">Admin</span></span>
         </h1>
       </div>
@@ -275,10 +275,7 @@ const Header = ({ setActiveTab, onMenuClick , onLogout}) => {
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Account</p>
                 </div>
                 
-                <button className="w-full flex items-center gap-3 px-4 py-3 text-sm text-slate-600 hover:bg-slate-50 hover:text-[#0F172A] transition-colors">
-                  <FaUser className="text-[#E25A45]" />
-                  <span>My Profile</span>
-                </button>
+                
 
                 {/* Gate Pass QR Dropdown Option */}
                 <button 
@@ -292,13 +289,7 @@ const Header = ({ setActiveTab, onMenuClick , onLogout}) => {
                   <span>Gate Pass QR</span>
                 </button>
 
-                <button 
-                  onClick={handleLogout}
-                  className="w-full flex items-center gap-3 px-4 py-3 text-sm text-red-500 hover:bg-red-50 transition-colors font-semibold"
-                >
-                  <FaSignOutAlt />
-                  <span>Logout</span>
-                </button>
+               
               </div>
             )}
           </div>

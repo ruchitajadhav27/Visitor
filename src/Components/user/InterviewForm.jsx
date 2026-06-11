@@ -33,31 +33,24 @@ const InterviewForm = () => {
     return toast.error("Phone number must be exactly 10 digits.");
   }
 
-  // --- TOAST NOTIFICATION LOGIC ---
-  const schedulingToast = toast.loading("Scheduling your interview...");
+ // --- TOAST NOTIFICATION LOGIC ---
+const schedulingToast = toast.loading("Scheduling your interview...");
 
-  try {
-    await axios.post(`${API_URL}/api/appointments/slots`, {
-      date: formData.date,
-      timeIn: formData.time,
-      visitorName: formData.visitorName,
-      email: formData.email,
-      phone: formData.phone,
-      purpose: `INTERVIEW_REQUEST: ${formData.position}`,
-      whomToMeet: "HR / Interview Panel",
-      status: "Pending",
-      available: false 
-    });
-    
-    // Success: Update the side-toast
-    toast.success("Interview Scheduled! Admin notified.", { id: schedulingToast });
-    
-    // Reset Form
-    setFormData({ ...formData, phone: "", date: "", time: "", position: "" });
-  } catch (err) {
-    // Error: Update the side-toast
-    toast.error("Failed to send notification.", { id: schedulingToast });
-  }
+try {
+  // Replace `SELECTED_SLOT_ID` with the ID of the slot chosen by the user
+  await axios.put(`${API_URL}/api/appointments/book/${SELECTED_SLOT_ID}`, {
+    visitorName: formData.visitorName,
+    email: formData.email,
+    phone: formData.phone,
+    purpose: `INTERVIEW_REQUEST: ${formData.position}`,
+    whomToMeet: "HR / Interview Panel"
+  });
+  
+  toast.success("Interview Scheduled! Admin notified.", { id: schedulingToast });
+  setFormData({ ...formData, phone: "", date: "", time: "", position: "" });
+} catch (err) {
+  toast.error("Failed to send notification.", { id: schedulingToast });
+}
 };
 
   return (

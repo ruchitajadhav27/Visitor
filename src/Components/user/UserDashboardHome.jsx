@@ -52,6 +52,8 @@ const fetchDashboardData = async () => {
 };
 
     fetchDashboardData();
+    const interval = setInterval(fetchDashboardData, 3000);
+    return () => clearInterval(interval);
   }, [userEmail]);
 
   const handleSlotClick = (slot) => {
@@ -73,7 +75,7 @@ const fetchDashboardData = async () => {
               </span>
               User Dashboard
             </div>
-            <h1 className="text-4xl font-black text-[#0F172A] mb-2 tracking-tight">Welcome Back! 👋</h1>
+            <h1 className="text-4xl font-black text-[#0F172A] mb-2 tracking-tight">Welcome Back! </h1>
             <p className="text-slate-500 font-medium max-w-md leading-relaxed">Manage your appointments in one clean place.</p>
           </div>
           <button 
@@ -162,25 +164,37 @@ const fetchDashboardData = async () => {
             <div className="mt-6 -mx-2">
               <div className="flex gap-3 overflow-x-auto pb-4 px-2 no-scrollbar scroll-smooth">
                 {availableSlots.length > 0 ? (
-                  availableSlots.map((slot) => (
-                    <div 
-                      key={slot.id || slot._id}
-                      onClick={() => handleSlotClick(slot)}
-                      className="flex-shrink-0 w-32 p-4 rounded-2xl bg-slate-50 border border-slate-100 hover:border-[#E25A45] hover:bg-white hover:shadow-lg hover:shadow-orange-100 transition-all cursor-pointer group/slot text-center"
-                    >
-                      <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1 group-hover/slot:text-[#E25A45]">{slot.day}</p>
-                      <p className="text-sm font-black text-[#0F172A] mb-1">{slot.timeIn}</p>
-                      <div className="text-[8px] font-bold text-[#E25A45] bg-white py-1 rounded-lg border border-orange-100 uppercase shadow-sm">
-                        {slot.date}
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="flex items-center gap-3 p-4 bg-slate-50 rounded-2xl w-full border border-dashed border-slate-200">
-                    <FaSpinner className="animate-spin text-[#E25A45]" size={14}/>
-                    <p className="text-slate-400 text-[10px] font-black uppercase tracking-widest">Finding slots...</p>
-                  </div>
-                )}
+  availableSlots.map((slot) => (
+    <div
+      key={slot.id || slot._id}
+      onClick={() => handleSlotClick(slot)}
+      className="flex-shrink-0 w-32 p-4 rounded-2xl bg-slate-50 border border-slate-100 hover:border-[#E25A45] hover:bg-white hover:shadow-lg hover:shadow-orange-100 transition-all cursor-pointer group/slot text-center"
+    >
+      <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1 group-hover/slot:text-[#E25A45]">
+        {slot.day}
+      </p>
+
+      <p className="text-sm font-black text-[#0F172A] mb-1">
+        {slot.timeIn}
+      </p>
+
+      <div className="text-[8px] font-bold text-[#E25A45] bg-white py-1 rounded-lg border border-orange-100 uppercase shadow-sm">
+        {slot.date}
+      </div>
+    </div>
+  ))
+) : (
+  <div className="w-full p-5 bg-orange-50 rounded-2xl border border-orange-200 text-center">
+    <h4 className="text-[#0F172A] font-bold text-sm mb-2">
+      No Slots Available
+    </h4>
+
+    <p className="text-slate-500 text-xs leading-relaxed">
+      No appointment slots have been added by the administrator yet.
+      Please check back later.
+    </p>
+  </div>
+)}
               </div>
             </div>
 

@@ -8,6 +8,7 @@ import API_URL from "../../api";
 
 const VisitorHistory = () => {
   const [visitors, setVisitors] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedVisitor, setSelectedVisitor] = useState(null);
@@ -83,6 +84,7 @@ const VisitorHistory = () => {
 
   const fetchData = async () => {
     try {
+      setLoading(true);
       const response = await axios.get(`${API_URL}/api/appointments/all`);
       const actualVisits = response.data
         .map((v, index) => ({ ...v, _originalOrder: index }))
@@ -96,27 +98,29 @@ const VisitorHistory = () => {
       setVisitors(actualVisits);
     } catch (error) {
       console.error("Error fetching history:", error);
+    } finally {
+      setLoading(false);
     }
   };
 
   const getStatusStyles = (status) => {
-  switch (status) {
-    case "Approved":
-      return "bg-emerald-50 text-emerald-600 border-emerald-100";
-    case "Pending":
-      return "bg-amber-50 text-amber-600 border-amber-100";
-    case "Visited":
-      return "bg-blue-50 text-blue-600 border-blue-100";
-    case "Not Visited":
-      return "bg-slate-100 text-slate-600 border-slate-200";
-    case "Declined":
-      return "bg-red-50 text-red-600 border-red-100";
-    case "On-Hold":
-      return "bg-purple-50 text-purple-600 border-purple-100";
-    default:
-      return "bg-slate-50 text-slate-500 border-slate-100";
-  }
-};
+    switch (status) {
+      case "Approved":
+        return "bg-emerald-50 text-emerald-600 border-emerald-100";
+      case "Pending":
+        return "bg-amber-50 text-amber-600 border-amber-100";
+      case "Visited":
+        return "bg-blue-50 text-blue-600 border-blue-100";
+      case "Not Visited":
+        return "bg-slate-100 text-slate-600 border-slate-200";
+      case "Declined":
+        return "bg-red-50 text-red-600 border-red-100";
+      case "On-Hold":
+        return "bg-purple-50 text-purple-600 border-purple-100";
+      default:
+        return "bg-slate-50 text-slate-500 border-slate-100";
+    }
+  };
 
   const formatVisitorId = (index, total) => `HIS-${(total - index).toString().padStart(3, '0')}`;
 
@@ -189,183 +193,185 @@ const VisitorHistory = () => {
         ))}
       </div>
 
-      {/* LAPTOP VIEW (UNCHANGED) */}
-      <div className="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-  <table className="w-full text-left text-sm border-collapse table-auto">
-    <thead className="bg-slate-50 border-b border-slate-100">
-      <tr>
-        <th className="px-4 py-4 font-bold text-slate-700 w-[10%]">Visitor ID</th>
-        <th className="px-4 py-4 font-bold text-slate-700 w-[20%]">Visitor Info</th>
-        <th className="px-4 py-4 font-bold text-slate-700 w-[20%]">Meeting Details</th>
-        <th className="px-4 py-4 font-bold text-slate-700 w-[25%]">Timing</th>
-        <th className="px-4 py-4 font-bold text-slate-700 text-center w-[10%]">Status</th>
-        <th className="px-4 py-4 font-bold text-slate-700 text-center w-[15%]">Actions</th>
-      </tr>
-    </thead>
-    <tbody className="divide-y divide-slate-50">
-      {filteredVisitors.map((visitor, index) => (
-        <tr key={visitor.id || index} className="hover:bg-slate-50/50 transition-colors">
-          {/* Visitor ID */}
-          <td className="px-4 py-5 font-bold text-[#E25A45] whitespace-nowrap">
-            {formatVisitorId(index, visitors.length)}
-          </td>
+      {/* CONDITIONAL RENDERING FOR LOADING STATE */}
+      {loading ? (
+        <div className="w-full flex flex-col items-center justify-center py-20 space-y-4 bg-white border border-slate-200 rounded-2xl shadow-sm">
+          <div className="w-10 h-10 border-4 border-slate-200 border-t-[#E25A45] rounded-full animate-spin"></div>
+          <p className="text-sm font-semibold text-slate-500 tracking-wide">Loading history logs...</p>
+        </div>
+      ) : (
+        <>
+          {/* LAPTOP VIEW */}
+          <div className="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <table className="w-full text-left text-sm border-collapse table-auto">
+              <thead className="bg-slate-50 border-b border-slate-100">
+                <tr>
+                  <th className="px-4 py-4 font-bold text-slate-700 w-[10%]">Visitor ID</th>
+                  <th className="px-4 py-4 font-bold text-slate-700 w-[20%]">Visitor Info</th>
+                  <th className="px-4 py-4 font-bold text-slate-700 w-[20%]">Meeting Details</th>
+                  <th className="px-4 py-4 font-bold text-slate-700 w-[25%]">Timing</th>
+                  <th className="px-4 py-4 font-bold text-slate-700 text-center w-[10%]">Status</th>
+                  <th className="px-4 py-4 font-bold text-slate-700 text-center w-[15%]">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-50">
+                {filteredVisitors.map((visitor, index) => (
+                  <tr key={visitor.id || index} className="hover:bg-slate-50/50 transition-colors">
+                    <td className="px-4 py-5 font-bold text-[#E25A45] whitespace-nowrap">
+                      {formatVisitorId(index, visitors.length)}
+                    </td>
 
-          {/* Visitor Info */}
-          <td className="px-4 py-5">
-            <div className="flex flex-col min-w-0">
-              <span className="font-bold text-slate-800 truncate">
-                {visitor.visitorName}
-              </span>
-              <span className="text-[11px] text-slate-400 font-medium truncate">
-                {visitor.email || "No email provided"}
-              </span>
-            </div>
-          </td>
-          
-          {/* Meeting Details */}
-          <td className="px-4 py-5">
-            <div className="flex flex-col">
-              <span className="font-medium text-slate-700 leading-tight">{visitor.purpose}</span>
-              <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-tight">
-                {visitor.visitHistory || "1st Visit"}
-              </span>
-            </div>
-          </td>
+                    <td className="px-4 py-5">
+                      <div className="flex flex-col min-w-0">
+                        <span className="font-bold text-slate-800 truncate">
+                          {visitor.visitorName}
+                        </span>
+                        <span className="text-[11px] text-slate-400 font-medium truncate">
+                          {visitor.email || "No email provided"}
+                        </span>
+                      </div>
+                    </td>
+                    
+                    <td className="px-4 py-5">
+                      <div className="flex flex-col">
+                        <span className="font-medium text-slate-700 leading-tight">{visitor.purpose}</span>
+                        <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-tight">
+                          {visitor.visitHistory || "1st Visit"}
+                        </span>
+                      </div>
+                    </td>
 
-          {/* Timing - Forced to stay on one line */}
-          <td className="px-4 py-5 text-xs">
-            <div className="flex flex-col gap-1 whitespace-nowrap">
-              <div className="font-semibold text-slate-700">{visitor.date}</div>
-              <div className="flex items-center gap-1 text-slate-500 font-medium">
-                 <span className="text-emerald-500">In: {visitor.timeIn || "--:--"}</span>
-                 <span className="text-slate-300">|</span>
-                 <span className="text-red-400">Out: {visitor.timeOut || "--:--"}</span>
+                    <td className="px-4 py-5 text-xs">
+                      <div className="flex flex-col gap-1 whitespace-nowrap">
+                        <div className="font-semibold text-slate-700">{visitor.date}</div>
+                        <div className="flex items-center gap-1 text-slate-500 font-medium">
+                           <span className="text-emerald-500">In: {visitor.timeIn || "--:--"}</span>
+                           <span className="text-slate-300">|</span>
+                           <span className="text-red-400">Out: {visitor.timeOut || "--:--"}</span>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td className="px-4 py-5 text-center">
+                      <span className={`inline-block px-3 py-1 rounded-full text-[10px] font-bold border whitespace-nowrap ${getStatusStyles(visitor.status)}`}>
+                        {visitor.status}
+                      </span>
+                    </td>
+
+                    <td className="px-4 py-5 text-center">
+                      <button 
+                        onClick={() => handleViewDetails(visitor, index)} 
+                        className="inline-flex items-center justify-center whitespace-nowrap px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition-all w-full max-w-[120px] mx-auto"
+                      >
+                        <FaEye className="mr-2 flex-shrink-0" /> 
+                        <span>View Profile</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* PHONE CARD VIEW */}
+          <div className="md:hidden space-y-4">
+            {filteredVisitors.map((visitor, index) => (
+              <div
+                key={visitor.id || index}
+                className="bg-white p-4 rounded-2xl border border-slate-200 shadow-md space-y-4 w-full"
+              >
+                <div className="flex justify-between items-start">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center overflow-hidden">
+                      {visitor.visitorPhoto ? (
+                        <img
+                          src={
+                            visitor.visitorPhoto.startsWith("data:image")
+                              ? visitor.visitorPhoto
+                              : `data:image/png;base64,${visitor.visitorPhoto}`
+                          }
+                          className="w-full h-full object-cover"
+                          alt=""
+                        />
+                      ) : (
+                        <span className="text-[#E25A45] font-bold text-lg">
+                          {visitor.visitorName?.charAt(0)?.toUpperCase()}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="min-w-0">
+                      <h3 className="font-bold text-sm text-slate-800 truncate">
+                        {visitor.visitorName}
+                      </h3>
+                      <p className="text-[10px] text-[#E25A45] font-semibold">
+                        {formatVisitorId(index, visitors.length)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <span
+                    className={`px-2 py-1 rounded-full text-[9px] font-bold border ${getStatusStyles(
+                      visitor.status
+                    )}`}
+                  >
+                    {visitor.status}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3 border-t border-slate-100 pt-3">
+                  <div className="min-w-0">
+                    <p className="text-[8px] font-bold text-slate-400 uppercase">
+                      Host
+                    </p>
+                    <p className="text-[10px] font-semibold text-slate-700 truncate">
+                      {visitor.whomToMeet || "---"}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-[8px] font-bold text-slate-400 uppercase">
+                      Date
+                    </p>
+                    <p className="text-[10px] font-semibold text-slate-700">
+                      {visitor.date || "N/A"}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-[8px] font-bold text-slate-400 uppercase">
+                      Time
+                    </p>
+                    <p className="text-[10px] font-bold text-emerald-600">
+                      {visitor.timeIn || "--:--"}
+                    </p>
+                  </div>
+                </div>
+
+                <button 
+                  onClick={() => handleViewDetails(visitor, index)} 
+                  className="w-full py-3 rounded-xl bg-blue-50 text-blue-600 text-[12px] font-semibold 
+                             flex items-center justify-center gap-2 
+                             transition-all duration-200 
+                             hover:bg-blue-100 active:scale-[0.98]"
+                >
+                  <FaEye size={14} className="opacity-80" />
+                  View Profile
+                </button>
               </div>
+            ))}
+          </div>
+
+          {/* EMPTY STATE ARCHIVE NOTE */}
+          {!loading && filteredVisitors.length === 0 && (
+            <div className="text-center py-12 bg-white rounded-2xl border border-dashed border-slate-200 text-slate-400 font-medium text-sm">
+              No historic records matching your parameters were identified.
             </div>
-          </td>
+          )}
+        </>
+      )}
 
-          {/* Status */}
-          <td className="px-4 py-5 text-center">
-            <span className={`inline-block px-3 py-1 rounded-full text-[10px] font-bold border whitespace-nowrap ${getStatusStyles(visitor.status)}`}>
-              {visitor.status}
-            </span>
-          </td>
-
-          {/* Actions - whitespace-nowrap prevents "Profile" from falling down */}
-          <td className="px-4 py-5 text-center">
-            <button 
-              onClick={() => handleViewDetails(visitor, index)} 
-              className="inline-flex items-center justify-center whitespace-nowrap px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition-all w-full max-w-[120px] mx-auto"
-            >
-              <FaEye className="mr-2 flex-shrink-0" /> 
-              <span>View Profile</span>
-            </button>
-          </td>
-        </tr>
-      ))}
-    </tbody>
-  </table>
-</div>
-
-     {/* --- PHONE CARD VIEW (UPDATED LIKE HISTORY UI) --- */}
-<div className="md:hidden space-y-4">
-  {filteredVisitors.map((visitor, index) => (
-    <div
-      key={visitor.id}
-      className="bg-white p-4 rounded-2xl border border-slate-200 shadow-md space-y-4 w-full"
-    >
-      
-      {/* TOP SECTION */}
-      <div className="flex justify-between items-start">
-        <div className="flex items-center gap-3 min-w-0">
-          
-          {/* Avatar */}
-          <div className="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center overflow-hidden">
-            {visitor.visitorPhoto ? (
-              <img
-                src={
-                  visitor.visitorPhoto.startsWith("data:image")
-                    ? visitor.visitorPhoto
-                    : `data:image/png;base64,${visitor.visitorPhoto}`
-                }
-                className="w-full h-full object-cover"
-                alt=""
-              />
-            ) : (
-              <span className="text-[#E25A45] font-bold text-lg">
-                {visitor.visitorName?.charAt(0)?.toUpperCase()}
-              </span>
-            )}
-          </div>
-
-          {/* Name + ID */}
-          <div className="min-w-0">
-            <h3 className="font-bold text-sm text-slate-800 truncate">
-              {visitor.visitorName}
-            </h3>
-            <p className="text-[10px] text-[#E25A45] font-semibold">
-              {formatVisitorId(index, visitors.length)}
-            </p>
-          </div>
-        </div>
-
-        {/* STATUS BADGE */}
-        <span
-          className={`px-2 py-1 rounded-full text-[9px] font-bold border ${getStatusStyles(
-            visitor.status
-          )}`}
-        >
-          {visitor.status}
-        </span>
-      </div>
-
-      {/* INFO GRID */}
-      <div className="grid grid-cols-3 gap-3 border-t border-slate-100 pt-3">
-        
-        <div className="min-w-0">
-          <p className="text-[8px] font-bold text-slate-400 uppercase">
-            Host
-          </p>
-          <p className="text-[10px] font-semibold text-slate-700 truncate">
-            {visitor.whomToMeet || "---"}
-          </p>
-        </div>
-
-        <div>
-          <p className="text-[8px] font-bold text-slate-400 uppercase">
-            Date
-          </p>
-          <p className="text-[10px] font-semibold text-slate-700">
-            {visitor.date || "N/A"}
-          </p>
-        </div>
-
-        <div>
-          <p className="text-[8px] font-bold text-slate-400 uppercase">
-            Time
-          </p>
-          <p className="text-[10px] font-bold text-emerald-600">
-            {visitor.timeIn || "--:--"}
-          </p>
-        </div>
-      </div>
-
-            <button 
-  onClick={() => handleViewDetails(visitor, index)} 
-  className="w-full py-3 rounded-xl bg-blue-50 text-blue-600 text-[12px] font-semibold 
-             flex items-center justify-center gap-2 
-             transition-all duration-200 
-             hover:bg-blue-100 active:scale-[0.98]"
->
-  <FaEye size={14} className="opacity-80" />
-  View Profile
-</button>
-
-          </div>
-        ))}
-      </div>
-
-      {/* --- MODAL --- */}
+      {/* MODAL */}
       {showModal && selectedVisitor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/60 backdrop-blur-sm p-4">
           <div className="bg-white w-full max-w-lg rounded-[2rem] shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">

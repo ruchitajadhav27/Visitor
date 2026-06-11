@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
-import axios from "axios";
-import { FaCalendarAlt, FaPlus, FaTrashAlt, FaClock, FaCheckCircle, FaBriefcase, FaUserCircle, FaArrowRight, FaLongArrowAltRight } from "react-icons/fa";
+import axios from "axios"; // 👈 Clean, standard Axios import
+import { FaCalendarAlt, FaPlus, FaTrashAlt, FaClock, FaBriefcase, FaUserCircle, FaArrowRight, FaLongArrowAltRight } from "react-icons/fa";
 import toast, { Toaster } from "react-hot-toast";
 import API_URL from "../../api";
 
@@ -22,19 +22,16 @@ const ManageSlots = () => {
     hours = parseInt(hours, 10);
     minutes = parseInt(minutes, 10);
 
-    // Add 15 minutes
     minutes += 15;
     if (minutes >= 60) {
       minutes -= 60;
       hours += 1;
     }
 
-    // Handle hour overflow and periods
     if (hours > 12) {
       hours = hours % 12 || 12;
     }
 
-    // If hours transitions from 11 to 12, flip AM/PM
     if (hours === 12 && parseInt(timeMatch[1]) === 11) {
       modifier = modifier.toUpperCase() === 'AM' ? 'PM' : 'AM';
     }
@@ -43,71 +40,90 @@ const ManageSlots = () => {
   };
 
   /**
-   * Robust sorting function
+   * Utility helper to safely convert API date + AM/PM timeIn string into a solid JS Date object
+   */
+  const convertToDateTime = (dateStr, timeStr) => {
+    if (!dateStr) return 0;
+    const [fullDate] = dateStr.split('T'); 
+    const timeMatch = timeStr ? timeStr.match(/(\d+):(\d+)\s*(AM|PM)/i) : null;
+    
+    if (!timeMatch) return new Date(fullDate).getTime();
+
+    let [ , hours, minutes, modifier] = timeMatch;
+    hours = parseInt(hours, 10);
+    minutes = parseInt(minutes, 10);
+
+    if (modifier.toUpperCase() === 'PM' && hours < 12) hours += 12;
+    if (modifier.toUpperCase() === 'AM' && hours === 12) hours = 0;
+
+    const dateObj = new Date(fullDate);
+    dateObj.setHours(hours, minutes, 0, 0);
+    return dateObj.getTime();
+  };
+
+  /**
+   * Robust sorting function using our conversion utility
    */
   const sortByDateTime = (data) => {
     return [...data].sort((a, b) => {
-      const parseTime = (dateStr, timeStr) => {
-        const [fullDate] = dateStr.split('T'); 
-        const timeMatch = timeStr.match(/(\d+):(\d+)\s*(AM|PM)/i);
-        
-        if (!timeMatch) return new Date(dateStr).getTime();
-
-        let [ , hours, minutes, modifier] = timeMatch;
-        hours = parseInt(hours, 10);
-        minutes = parseInt(minutes, 10);
-
-        if (modifier.toUpperCase() === 'PM' && hours < 12) hours += 12;
-        if (modifier.toUpperCase() === 'AM' && hours === 12) hours = 0;
-
-        const dateObj = new Date(fullDate);
-        dateObj.setHours(hours, minutes, 0, 0);
-        return dateObj.getTime();
-      };
-
-      return parseTime(a.date, a.timeIn) - parseTime(b.date, b.timeIn);
+      return convertToDateTime(a.date, a.timeIn) - convertToDateTime(b.date, b.timeIn);
     });
   };
 
-  useEffect(() => {
-    const fetchBookedInitial = async () => {
-      try {
-        const res = await axios.get(`${API_URL}/api/appointments/booked`);
-        const now = new Date();
+  // --- FIXED EFFECT: FETCH & FILTER OUT EXPIRED INTERVIEWS ---
+  const fetchInterviews = async () => {
+    try {
+      const res = await axios.get(`${API_URL}/api/appointments/interviews`);
+      const now = new Date().getTime();
 
-        const upcomingInterviews = res.data.filter(m => {
-          const timeParts = m.timeIn.match(/(\d+):(\d+)\s*(AM|PM)/i);
-          if(!timeParts) return true;
-          let [ , hrs, mins, mod] = timeParts;
-          hrs = parseInt(hrs);
-          if (mod.toUpperCase() === 'PM' && hrs < 12) hrs += 12;
-          if (mod.toUpperCase() === 'AM' && hrs === 12) hrs = 0;
-          
-          const d = new Date(m.date);
-          d.setHours(hrs, parseInt(mins));
-          return d > now;
-        });
+      // Filter out any interview where the date/time is older than right now
+      const activeInterviews = res.data.filter(m => {
+        const interviewExpiry = convertToDateTime(m.date, m.timeIn);
+        return interviewExpiry >= now; 
+      });
+      
+      const cleanInterviews = activeInterviews.map(m => ({
+        ...m,
+        id: m.id || m._id,
+        visitorName: m.visitorName || "Anonymous Candidate"
+      }));
 
-        setBookedMeetings(sortByDateTime(upcomingInterviews));
-      } catch (err) {
-        console.error("Error fetching booked meetings", err);
-      }
-    };
-    fetchBookedInitial();
-  }, []);
+      setBookedMeetings(sortByDateTime(cleanInterviews));
+    } catch (err) {
+      console.error("Error fetching interviews:", err);
+    }
+  };
 
-  useEffect(() => {
-    fetchSlots();
-  }, []);
-
+  // --- FIXED EFFECT: FETCH & FILTER OUT EXPIRED AVAILABLE SLOTS ---
   const fetchSlots = async () => {
     try {
       const res = await axios.get(`${API_URL}/api/appointments/available`);
-      setSlots(sortByDateTime(res.data)); 
+      const now = new Date().getTime();
+
+      // Filter out slots that have already passed their scheduled date and time
+      const activeSlots = res.data.filter(s => {
+        const slotExpiry = convertToDateTime(s.date, s.timeIn);
+        return slotExpiry >= now;
+      });
+
+      setSlots(sortByDateTime(activeSlots)); 
     } catch (err) {
       console.error("Fetch failed", err);
     }
   };
+
+  useEffect(() => {
+    fetchInterviews();
+    fetchSlots();
+    
+    // Optional: Polling cleanup cycle every 60 seconds to automatically clear past data if dashboard stays open
+    const interval = setInterval(() => {
+      fetchInterviews();
+      fetchSlots();
+    }, 60000);
+
+    return () => clearInterval(interval);
+  }, []);
 
   const handleAddSlot = async (e) => {
     e.preventDefault();
@@ -215,14 +231,15 @@ const ManageSlots = () => {
             <FaBriefcase className="text-[#E25A45]" /> User Interview Info
           </h3>
           <span className="bg-[#E25A45] text-white text-[9px] md:text-[10px] font-bold px-3 py-1 rounded-full">
-            {bookedMeetings.filter(m => m.purpose?.includes("INTERVIEW_REQUEST")).length} Scheduled
+            {bookedMeetings.length} Scheduled
           </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
-          {bookedMeetings
-            .filter(m => m.purpose?.includes("INTERVIEW_REQUEST"))
-            .map((interview) => (
+          {bookedMeetings.length === 0 ? (
+            <p className="text-slate-400 text-xs font-semibold col-span-full py-4 text-center">No active interview requests found.</p>
+          ) : (
+            bookedMeetings.map((interview) => (
               <div key={interview.id || interview._id} className="bg-white p-5 md:p-6 rounded-2xl shadow-sm border border-slate-100 hover:border-[#E25A45] transition-all group">
                 <div className="flex justify-between items-start mb-4">
                   <div className="w-10 h-10 bg-slate-100 rounded-xl flex items-center justify-center text-slate-400 group-hover:bg-[#E25A45]/10 group-hover:text-[#E25A45] transition-colors">
@@ -238,11 +255,12 @@ const ManageSlots = () => {
                 <div>
                   <h4 className="font-bold text-[#0F172A] text-sm">{interview.visitorName}</h4>
                   <p className="text-[11px] md:text-xs text-slate-500 font-medium truncate mt-1">
-                    {interview.purpose?.split(":")[1] || "Interview"}
+                    {interview.purpose?.split(":")[1] || "Interview Request"}
                   </p>
                 </div>
               </div>
-            ))}
+            ))
+          )}
         </div>
       </div>
 
@@ -300,33 +318,27 @@ const ManageSlots = () => {
                 <tbody className="divide-y divide-slate-100/70">
                   {slots.map((slot) => (
                     <tr key={slot.id || slot._id} className="hover:bg-slate-50/60 hover:shadow-[inset_0_1px_0_0_rgba(0,0,0,0.02),_inset_0_-1px_0_0_rgba(0,0,0,0.02)] transition-all duration-200 group">
-                      {/* Date Column */}
                       <td className="px-8 py-5.5 vertical-middle">
                         <span className="font-bold text-[#0F172A] text-sm tracking-tight">{slot.date}</span><br/>
                         <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider mt-0.5 inline-block">{slot.day || "Weekday"}</span>
                       </td>
 
-                      {/* Premium Time Slot Column */}
                       <td className="px-8 py-5.5 vertical-middle">
                         <div className="inline-flex items-center bg-slate-50 border border-slate-200/80 rounded-xl p-1.5 shadow-inner group-hover:border-[#E25A45]/30 group-hover:bg-white transition-all duration-300">
-                          {/* Time In */}
                           <div className="px-3 py-1 bg-white text-xs font-black text-[#E25A45] rounded-lg shadow-sm border border-orange-100 uppercase tracking-tight">
                             {slot.timeIn}
                           </div>
                           
-                          {/* Indicator Arrow */}
                           <div className="px-3 text-slate-400 group-hover:text-[#E25A45] transition-colors duration-300">
                             <FaLongArrowAltRight size={14} className="animate-pulse" />
                           </div>
                           
-                          {/* Time Out (+15 Min) */}
                           <div className="px-3 py-1 bg-slate-100/80 text-xs font-bold text-slate-600 rounded-lg uppercase tracking-tight group-hover:bg-slate-50 transition-colors">
                             {get15MinTimeOut(slot.timeIn)}
                           </div>
                         </div>
                       </td>
 
-                      {/* Status Column */}
                       <td className="px-8 py-5.5 text-center vertical-middle">
                         <span className="inline-flex items-center gap-1.5 text-[10px] font-black text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-100/60 uppercase tracking-wide">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
@@ -334,7 +346,6 @@ const ManageSlots = () => {
                         </span>
                       </td>
 
-                      {/* Action Column */}
                       <td className="px-8 py-5.5 text-right vertical-middle">
                         <button 
                           onClick={() => handleDeleteSlot(slot.id || slot._id)} 

@@ -51,7 +51,7 @@ const UserLogin = ({ onBack , onLoginSuccess}) => {
   };
 
   return (
-    <div className="min-h-screen bg-[#020617] flex items-center justify-center p-4 md:p-6 font-Montserrat relative overflow-hidden">
+    <div className="min-h-screen bg-[#020617] flex items-center justify-center p-4 md:p-4 font-Montserrat relative overflow-y-auto overflow-x-hidden">
 
       {/* BG EFFECT */}
       <div className="absolute top-[-10%] right-[-10%] w-[300px] md:w-[500px] h-[300px] md:h-[500px] bg-blue-600/10 blur-[120px] rounded-full"></div>
@@ -71,10 +71,10 @@ const UserLogin = ({ onBack , onLoginSuccess}) => {
       )}
 
       {/* MAIN */}
-      <div className="w-full max-w-6xl flex flex-col lg:flex-row bg-white/[0.03] backdrop-blur-2xl rounded-[30px] md:rounded-[50px] border border-white/10 shadow-[0_40px_100px_rgba(0,0,0,0.4)] overflow-hidden relative z-10">
+      <div className="w-full max-w-4xl my-4 flex flex-col lg:flex-row bg-white/[0.03] backdrop-blur-2xl rounded-[30px] md:rounded-[50px] border border-white/10 shadow-[0_40px_100px_rgba(0,0,0,0.4)] overflow-hidden relative z-10">
 
         {/* LEFT (DESKTOP ONLY - NO CHANGE) */}
-        <div className="hidden lg:flex w-[45%] bg-gradient-to-br from-white/[0.05] to-transparent p-16 flex-col justify-between border-r border-white/5 relative">
+        <div className="hidden lg:flex w-[45%] bg-gradient-to-br from-white/[0.05] to-transparent p-8 flex-col justify-between border-r border-white/5 relative">
           <div>
             <div className="flex items-center space-x-3 mb-10">
               <div className="w-12 h-12 bg-[#E25A45] rounded-2xl flex items-center justify-center">
@@ -121,35 +121,36 @@ const UserLogin = ({ onBack , onLoginSuccess}) => {
         </div>
 
         {/* RIGHT */}
-        <div className="flex-1 p-6 sm:p-10 md:p-16 flex flex-col justify-center relative bg-slate-900/40">
+        <div className="flex-1 p-6 sm:p-8 md:p-10 flex flex-col justify-center relative bg-slate-900/40">
 
           {/* BACK */}
-          <button 
-            onClick={onBack} 
-            className="absolute top-4 right-4 md:top-12 md:right-12 text-slate-500 hover:text-white flex items-center text-[10px] md:text-xs font-bold uppercase tracking-[2px] md:tracking-[4px]"
-          >
-            <FaChevronLeft className="mr-1 md:mr-2" /> Back
-          </button>
+          <button
+  onClick={onBack}
+  className="absolute top-4 right-4 md:top-6 md:right-6 flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 border border-white/10 text-white text-sm md:text-base font-semibold hover:bg-white/15 transition-all duration-200"
+>
+  <FaChevronLeft className="text-sm" />
+  Back
+</button>
 
           <div className="max-w-md mx-auto w-full">
 
             {/* TITLE */}
-            <div className="mb-8 md:mb-12">
+            <div className="mb-6 md:mb-8">
               <h2 className="text-2xl md:text-4xl font-bold text-white mb-2 md:mb-3">
                 {step === 1 ? "Secure Login" : "Check Email"}
               </h2>
-              <p className="text-slate-400 text-sm md:text-lg">
-                {step === 1 ? "Enter your email to access the portal." : `Code sent to ${email}`}
-              </p>
+             <p className="text-slate-400 text-sm md:text-base font-normal break-all">
+  {step === 1
+    ? "Enter your email to access the portal."
+    : `Code sent to ${email}`}
+</p>
             </div>
 
             {/* FORM */}
-            <form onSubmit={step === 1 ? handleRequestOtp : handleLogin} className="space-y-5 md:space-y-6">
+            <form onSubmit={step === 1 ? handleRequestOtp : handleLogin} className="space-y-4 md:space-y-5">
 
               <div>
-                <label className="text-[9px] md:text-[10px] font-black text-slate-500 uppercase tracking-[2px] md:tracking-[3px] ml-1">
-                  {step === 1 ? "Email" : "OTP"}
-                </label>
+                
 
                 <div className="bg-slate-950/50 border border-white/10 rounded-[16px] md:rounded-[24px] flex items-center px-4 md:px-6 py-4 md:py-5 mt-1">
 
@@ -160,7 +161,7 @@ const UserLogin = ({ onBack , onLoginSuccess}) => {
                         type="email"
                         required
                         value={email}
-                        onChange={(e)=>setEmail(e.target.value)}
+                        onChange={(e)=>setEmail(e.target.value.toLowerCase())}
                         className="bg-transparent w-full text-white outline-none text-base md:text-xl"
                         placeholder="yourname@example.com"
                       />
@@ -185,7 +186,7 @@ const UserLogin = ({ onBack , onLoginSuccess}) => {
               <button 
                 type="submit"
                 disabled={loading}
-                className="w-full h-14 md:h-20 bg-gradient-to-r from-[#E25A45] to-orange-500 rounded-[16px] md:rounded-[24px] text-white font-bold md:font-black text-base md:text-xl flex items-center justify-center gap-2"
+                className="w-full h-14 md:h-16 bg-gradient-to-r from-[#E25A45] to-orange-500 rounded-[16px] md:rounded-[24px] text-white font-bold md:font-black text-base md:text-xl flex items-center justify-center gap-2"
               >
                 {loading ? (
                   <div className="w-6 h-6 border-4 border-white/20 border-t-white rounded-full animate-spin"></div>

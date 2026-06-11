@@ -20,6 +20,7 @@ const BookAppointment = () => {
     purpose: "", description: "", whomToMeet: "",
     idProof: "", reference: "Social Media", visitorPhoto: null , remark: "", resumeFile: ""
   });
+  const [loadingSlots, setLoadingSlots] = useState(true);
 
   const capture = useCallback(() => {
     if (webcamRef.current) {
@@ -31,40 +32,31 @@ const BookAppointment = () => {
 
   useEffect(() => {
     fetchSlots();
-    const interval = setInterval(fetchSlots, 2000);
+    const interval = setInterval(fetchSlots, 3000);
     return () => clearInterval(interval);
   }, []);
 
-  const fetchSlots = async () => {
-    try {
-      const res = await axios.get(`${API_URL}/api/appointments/available`);
-      const now = new Date();
-      const validSlots = res.data.filter(slot => {
-        const slotDateTime = new Date(`${slot.date} ${slot.timeIn}`);
-        return slotDateTime > now; 
-      });
+ const firstLoad = useRef(true);
 
-      const sorted = validSlots.sort((a, b) => {
-        const parseSlot = (slot) => {
-          const [datePart] = slot.date.split('T');
-          const timeMatch = slot.timeIn.match(/(\d+):(\d+)\s*(AM|PM)/i);
-          if (!timeMatch) return new Date(datePart).getTime();
-          let [, h, m, mod] = timeMatch;
-          h = parseInt(h); m = parseInt(m);
-          if (mod.toUpperCase() === 'PM' && h < 12) h += 12;
-          if (mod.toUpperCase() === 'AM' && h === 12) h = 0;
-          const d = new Date(datePart);
-          d.setHours(h, m, 0, 0);
-          return d.getTime();
-        };
-        return parseSlot(a) - parseSlot(b);
-      });
-
-      setAvailableSlots(sorted);
-    } catch (err) {
-      console.error("Error fetching slots", err);
+const fetchSlots = async () => {
+  try {
+    if (firstLoad.current) {
+      setLoadingSlots(true);
     }
-  };
+
+    const res = await axios.get(
+      `${API_URL}/api/appointments/available`
+    );
+
+    setAvailableSlots(res.data);
+
+  } catch (err) {
+    console.error(err);
+  } finally {
+    setLoadingSlots(false);
+    firstLoad.current = false;
+  }
+};
 
   const checkVisitHistory = async (email) => {
     if (!email || !email.includes("@")) return;
@@ -136,6 +128,10 @@ const BookAppointment = () => {
     if (formData.email.toLowerCase().endsWith(".co")) {
       return toast.error("Did you mean .com? Please check your email.");
     }
+    // Visitor Photo Mandatory
+if (!formData.visitorPhoto) {
+  return toast.error("Please capture your live photo.");
+}
 
     // Purpose Field Strict Validation
     if (!formData.purpose || formData.purpose.trim() === "") {
@@ -218,22 +214,60 @@ const BookAppointment = () => {
               <FaClock className="text-[#E25A45]" /> Available Slots <span className="text-red-500 text-sm">*</span>
             </h3>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {availableSlots.map((slot) => (
-                <button
-                  key={slot.id}
-                  type="button"
-                  onClick={() => setSelectedSlot(slot)}
-                  className={`p-4 rounded-2xl font-bold text-sm transition-all border-2 ${
-                    selectedSlot?.id === slot.id
-                      ? "bg-[#0F172A] text-white border-[#0F172A] shadow-lg"
-                      : "bg-white text-slate-600 border-slate-100 hover:border-[#0F172A]"
-                  }`}
-                >
-                  {slot.timeIn} <br/>
-                  <span className="text-[10px] opacity-70">{slot.date}</span>
-                </button>
-              ))}
-            </div>
+
+  {loadingSlots ? (
+
+    [...Array(8)].map((_, i) => (
+      <div
+        key={i}
+        className="h-20 rounded-2xl bg-slate-200 animate-pulse"
+      />
+    ))
+
+  ) : availableSlots.length > 0 ? (
+
+    availableSlots.map((slot) => (
+      <button
+        key={slot.id}
+        type="button"
+        onClick={() => setSelectedSlot(slot)}
+        className={`p-4 rounded-2xl font-bold text-sm transition-all border-2 ${
+          selectedSlot?.id === slot.id
+            ? "bg-[#0F172A] text-white border-[#0F172A] shadow-lg"
+            : "bg-white text-slate-600 border-slate-100 hover:border-[#0F172A]"
+        }`}
+      >
+        {slot.timeIn}
+        <br />
+        <span className="text-[10px] opacity-70">
+          {slot.date}
+        </span>
+      </button>
+    ))
+
+  ) : (
+
+    <div className="col-span-full">
+      <div className="bg-orange-50 border border-orange-200 rounded-2xl p-6 text-center">
+
+        <div className="flex justify-center mb-3">
+          <FaCalendarCheck className="text-[#E25A45] text-3xl" />
+        </div>
+
+        <h4 className="text-[#0F172A] font-bold text-lg mb-2">
+          No Slots Available
+        </h4>
+
+        <p className="text-slate-600 text-sm">
+          No appointment slots have been added by the administrator yet.
+        </p>
+
+      </div>
+    </div>
+
+  )}
+
+</div>
           </div>
 
           {selectedSlot && (
@@ -345,7 +379,7 @@ const BookAppointment = () => {
                         onChange={(e)=>setFormData({...formData, whomToMeet: e.target.value})}
                         value={formData.whomToMeet}
                     >
-                        <option value="">Select Whom to Meet</option>
+                        <option value="">Select Person to Meet</option>
                         <option value="Sanjay Sir">Sanjay Sir</option>
                         <option value="Sagar Sir">Sagar Sir</option>
                         <option value="Abhijit Sir">Abhijit Sir</option>
@@ -398,31 +432,61 @@ const BookAppointment = () => {
                   )}
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="relative group">
-                    <input type="file" id="resumeInput" className="hidden" accept=".pdf" onChange={handleResumeUpload}/>
-                    <button type="button" onClick={()=>document.getElementById('resumeInput').click()} 
-                        className={`w-full flex items-center justify-center gap-3 rounded-xl py-4 font-bold transition-all ${
-                          formData.resumeFile 
-                            ? 'bg-blue-500 text-white' 
-                            : isResumeRequired 
-                              ? 'bg-orange-50 text-orange-700 border border-dashed border-orange-300 hover:bg-orange-100' 
-                              : 'bg-slate-100 text-slate-700 border border-dashed border-slate-300'
-                        }`}>
-                        <FaAlignLeft /> {formData.resumeFile ? "Resume Uploaded" : "Upload Resume (PDF)"}
-                    </button>
-                    {/* Dynamic Red Star for Resume if Interview/Job Discussion is selected */}
-                    {isResumeRequired && !formData.resumeFile && (
-                      <span className="absolute right-4 top-1/2 -translate-y-1/2 text-red-500 font-bold text-lg pointer-events-none">*</span>
-                    )}
-                  </div>
-                  <div className="relative group">
-                    <FaPen className={iconStyle} />
-                    <input type="text" placeholder="Remark (optional)" className={inputStyle} 
-                      value={formData.remark}
-                      onChange={(e)=>setFormData({...formData, remark: e.target.value})}/>
-                  </div>
-                </div>
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+  {(formData.purpose === "Interview" ||
+    formData.purpose === "Job Discussion") && (
+    <div className="relative group">
+      <input
+        type="file"
+        id="resumeInput"
+        className="hidden"
+        accept=".pdf"
+        onChange={handleResumeUpload}
+      />
+
+      <button
+        type="button"
+        onClick={() =>
+          document.getElementById("resumeInput").click()
+        }
+        className={`w-full flex items-center justify-center gap-3 rounded-xl py-4 font-bold transition-all ${
+          formData.resumeFile
+            ? "bg-blue-500 text-white"
+            : "bg-orange-50 text-orange-700 border border-dashed border-orange-300 hover:bg-orange-100"
+        }`}
+      >
+        <FaAlignLeft />
+        {formData.resumeFile
+          ? "Resume Uploaded"
+          : "Upload Resume (PDF) *"}
+      </button>
+
+      {!formData.resumeFile && (
+        <span className="absolute right-4 top-1/2 -translate-y-1/2 text-red-500 font-bold text-lg">
+          *
+        </span>
+      )}
+    </div>
+  )}
+
+  <div className="relative group">
+    <FaPen className={iconStyle} />
+    <input
+      type="text"
+      placeholder="Remark (optional)"
+      className={inputStyle}
+      value={formData.remark}
+      onChange={(e) =>
+        setFormData({
+          ...formData,
+          remark: e.target.value,
+        })
+      }
+    />
+  </div>
+
+</div>
 
                 <div className="flex gap-4 pt-6">
                   <button type="button" onClick={() => setSelectedSlot(null)} className="flex-1 py-4 rounded-xl border border-slate-200 text-slate-500 font-bold hover:bg-slate-50">Cancel</button>
@@ -437,8 +501,8 @@ const BookAppointment = () => {
           <div className="w-12 h-12 bg-[#E25A45] rounded-2xl flex items-center justify-center mb-6"><FaCalendarCheck className="text-xl" /></div>
           <h3 className="text-xl font-bold mb-4">Booking Policy</h3>
           <ul className="text-slate-300 text-sm space-y-4">
-            <li className="flex gap-3"><span className="text-[#E25A45] font-bold">•</span> Arrive 5 mins early.</li>
-            <li className="flex gap-3"><span className="text-[#E25A45] font-bold">•</span> Carry valid ID proof.</li>
+            <li className="flex gap-3"><span className="text-[#E25A45] font-bold">•</span> Please arrive 5 minutes early.</li>
+            <li className="flex gap-3"><span className="text-[#E25A45] font-bold">•</span> Please carry a valid government-issued ID.</li>
           </ul>
         </div>
       </div>

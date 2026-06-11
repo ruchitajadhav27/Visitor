@@ -11,6 +11,7 @@ import API_URL from "../../api";
 
 const VisitorManagement = () => {
   const [visitors, setVisitors] = useState([]);
+  const [loading, setLoading] = useState(true); // Added loading state
   const [activeFilter, setActiveFilter] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedVisitor, setSelectedVisitor] = useState(null); 
@@ -26,11 +27,15 @@ const VisitorManagement = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
+        setLoading(true); // Start loading animation
         const response = await axios.get(`${API_URL}/api/appointments/booked`);
         console.log("Sample visitor data:", response.data[0]);
         setVisitors(response.data);
       } catch (error) {
         console.error("Error fetching data:", error);
+        toast.error("Failed to load visitor records.");
+      } finally {
+        setLoading(false); // Stop loading animation
       }
     };
     fetchData();
@@ -153,7 +158,6 @@ const VisitorManagement = () => {
           </button>
           <button 
             onClick={async () => {
-              // Convert this toast layout block into a processing loader state
               toast.loading("Deleting record...", { id: t.id });
               try {
                 await axios.delete(`${API_URL}/api/appointments/${id}`);
@@ -244,149 +248,192 @@ const VisitorManagement = () => {
         ))}
       </div>
 
-      {/* --- LAPTOP TABLE VIEW --- */}
-      <div className="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 border-b border-slate-100">
-              <tr>
-                <th className="px-6 py-4 font-bold text-slate-700">Visitor ID</th>
-                <th className="px-6 py-4 font-bold text-slate-700">Visitor Info</th>
-                <th className="px-6 py-4 font-bold text-slate-700">Meeting Details</th>
-                <th className="px-6 py-4 font-bold text-slate-700">Timing</th>
-                <th className="px-6 py-4 font-bold text-slate-700 text-center">Status</th>
-                <th className="px-6 py-4 font-bold text-slate-700 text-center">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-50">
-              {filteredVisitors.map((visitor) => (
-                <tr key={visitor.id} className="hover:bg-slate-50/50 transition-colors">
-                  <td className="px-6 py-4 font-bold text-[#E25A45]">
-                    {visitor.displayId}
-                  </td>
-
-                  <td className="px-6 py-4">
-                    <div className="flex flex-col">
-                      <span className="font-medium text-slate-800">{visitor.visitorName}</span>
-                      <span className="text-[11px] text-slate-400">{visitor.email || "N/A"}</span>
-                    </div>
-                  </td>
-
-                  <td className="px-6 py-4">
-                    <div className="flex flex-col">
-                      <span className="font-medium text-slate-700">{visitor.whomToMeet}</span>
-                      <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-tight">
-                        {visitor.visitHistory || "1st Visit"}
-                      </span>
-                    </div>
-                  </td>
-
-                  <td className="px-6 py-4">
-                    <div className="flex flex-col">
-                      <span className="font-bold text-slate-700 text-xs mb-1">{visitor.date}</span>
-                      <div className="flex items-center gap-2 text-[11px]">
-                        <span className="text-emerald-600 font-bold">In: {visitor.timeIn || "--:--"}</span>
-                        <span className="text-slate-300">|</span>
-                        <span className="text-amber-600 font-bold">Out: {visitor.timeOut || "--:--"}</span>
-                      </div>
-                    </div>
-                  </td>
-
-                  <td className="px-6 py-4 text-center">
-                    <span className={`px-3 py-1 rounded-full text-[10px] font-bold border ${getStatusStyles(visitor.status)}`}>
-                      {visitor.status}
-                    </span>
-                  </td>
-
-                  <td className="px-6 py-4">
-                    <div className="flex items-center justify-center gap-2">
-                      <button onClick={() => handleViewDetails(visitor)} className="p-2 text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-all">
-                        <FaEye size={14}/>
-                      </button>
-                      <button onClick={() => { setEditData({ id: visitor.id, status: visitor.status }); setShowEditModal(true); }} className="p-2 text-slate-400 hover:text-amber-500 hover:bg-amber-50 rounded-lg transition-all">
-                        <FaEdit size={14}/>
-                      </button>
-                      <button 
-                        onClick={() => handleDeleteVisitor(visitor.id)} 
-                        className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
-                      >
-                        <FaTrashAlt size={14}/>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {/* --- CONDITIONAL LOADING AND CONTENT RENDERING --- */}
+      {loading ? (
+        <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-slate-100 shadow-sm">
+          <div className="w-10 h-10 border-4 border-slate-200 border-t-[#E25A45] rounded-full animate-spin"></div>
+          <p className="mt-4 text-sm font-semibold text-slate-500 animate-pulse">
+            Fetching visitor logs...
+          </p>
         </div>
-      </div>
+      ) : filteredVisitors.length === 0 ? (
+        <div className="text-center py-16 bg-white rounded-2xl border border-slate-100 shadow-sm">
+          <p className="text-sm font-medium text-slate-400">No records match your criteria.</p>
+        </div>
+      ) : (
+        <>
+          {/* --- LAPTOP TABLE VIEW --- */}
+          <div className="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-slate-50 border-b border-slate-100">
+                  <tr>
+                    <th className="px-6 py-4 font-bold text-slate-700">Visitor ID</th>
+                    <th className="px-6 py-4 font-bold text-slate-700">Visitor Info</th>
+                    <th className="px-6 py-4 font-bold text-slate-700">Meeting Details</th>
+                    <th className="px-6 py-4 font-bold text-slate-700">Timing</th>
+                    <th className="px-6 py-4 font-bold text-slate-700 text-center">Status</th>
+                    <th className="px-6 py-4 font-bold text-slate-700 text-center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {filteredVisitors.map((visitor) => (
+                    <tr key={visitor.id} className="hover:bg-slate-50/50 transition-colors">
+                      <td className="px-6 py-4 font-bold text-[#E25A45]">
+                        {visitor.displayId}
+                      </td>
 
-      {/* --- PHONE CARD VIEW --- */}
-      <div className="md:hidden space-y-4">
-        {filteredVisitors.map((visitor) => (
-          <div key={visitor.id} className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm space-y-3">
-            <div className="flex justify-between items-start">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl overflow-hidden border border-slate-100 shadow-sm flex items-center justify-center bg-slate-50">
-                  {visitor.visitorPhoto ? (
-                    <img 
-                      src={visitor.visitorPhoto.trim().replace(/^"|"$/g, '').startsWith("data:image") 
-                        ? visitor.visitorPhoto.trim().replace(/^"|"$/g, '') 
-                        : `data:image/png;base64,${visitor.visitorPhoto.trim().replace(/^"|"$/g, '')}`} 
-                      alt="Visitor" 
-                      className="w-full h-full object-cover" 
-                    />
-                  ) : (
-                    <span className="text-lg font-bold text-[#E25A45]">
-                      {visitor.visitorName ? visitor.visitorName.charAt(0).toUpperCase() : "?"}
-                    </span>
-                  )}
-                </div>
-                <div>
-                  <h3 className="font-bold text-slate-800 text-sm">{visitor.visitorName}</h3>
-                  <p className="text-[10px] font-bold text-[#E25A45]">{visitor.displayId}</p>
-                </div>
-              </div>
-              <span className={`px-2 py-0.5 rounded-lg text-[9px] font-bold border ${getStatusStyles(visitor.status)}`}>
-                {visitor.status}
-              </span>
-            </div>
+                      <td className="px-6 py-4">
+                        <div className="flex flex-col">
+                          <span className="font-medium text-slate-800">{visitor.visitorName}</span>
+                          <span className="text-[11px] text-slate-400">{visitor.email || "N/A"}</span>
+                        </div>
+                      </td>
 
-            {/* INFO GRID */}
-            <div className="grid grid-cols-3 gap-2 border-t border-slate-50 pt-3">
-              <div>
-                <p className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Host</p>
-                <p className="text-[10px] font-semibold text-slate-700 flex items-center gap-1 mt-0.5 truncate">
-                  <FaUserTie className="text-slate-400" size={8}/> {visitor.whomToMeet}
-                </p>
-              </div>
-              <div>
-                <p className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Date</p>
-                <p className="text-[10px] font-semibold text-slate-700 flex items-center gap-1 mt-0.5">
-                  <FaCalendarAlt className="text-slate-400" size={8}/> {visitor.date || "N/A"}
-                </p>
-              </div>
-              <div>
-                <p className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Time</p>
-                <p className="text-[10px] font-bold text-emerald-600 flex items-center gap-1 mt-0.5">
-                  <FaClock size={8}/> {visitor.timeIn || "--:--"}
-                </p>
-              </div>
-            </div>
+                      <td className="px-6 py-4">
+                        <div className="flex flex-col">
+                          <span className="font-medium text-slate-700">{visitor.whomToMeet}</span>
+                          <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-tight">
+                            {visitor.visitHistory || "1st Visit"}
+                          </span>
+                        </div>
+                      </td>
 
-            <div className="flex gap-2 pt-1">
-              <button onClick={() => handleViewDetails(visitor)} className="flex-1 py-2 bg-blue-50 text-blue-600 rounded-xl text-[11px] font-bold flex items-center justify-center gap-2"><FaEye /> View</button>
-              <button onClick={() => { setEditData({ id: visitor.id, status: visitor.status }); setShowEditModal(true); }} className="flex-1 py-2 bg-amber-50 text-amber-600 rounded-xl text-[11px] font-bold flex items-center justify-center gap-2"><FaEdit /> Edit</button>
-              <button 
-                onClick={() => handleDeleteVisitor(visitor.id)} 
-                className="px-3 bg-red-50 text-red-500 rounded-xl"
-              >
-                <FaTrashAlt size={14}/>
-              </button>
+                      <td className="px-6 py-4">
+                        <div className="flex flex-col">
+                          <span className="font-bold text-slate-700 text-xs mb-1">{visitor.date}</span>
+                          <div className="flex items-center gap-2 text-[11px]">
+                            <span className="text-emerald-600 font-bold">In: {visitor.timeIn || "--:--"}</span>
+                            <span className="text-slate-300">|</span>
+                            <span className="text-amber-600 font-bold">Out: {visitor.timeOut || "--:--"}</span>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="px-6 py-4 text-center">
+                        <span className={`px-3 py-1 rounded-full text-[10px] font-bold border ${getStatusStyles(visitor.status)}`}>
+                          {visitor.status}
+                        </span>
+                      </td>
+
+                      <td className="px-6 py-4">
+                        <div className="flex items-center justify-center gap-2">
+                          <button onClick={() => handleViewDetails(visitor)} className="p-2 text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-all">
+                            <FaEye size={14}/>
+                          </button>
+                          <button onClick={() => { setEditData({ id: visitor.id, status: visitor.status }); setShowEditModal(true); }} className="p-2 text-slate-400 hover:text-amber-500 hover:bg-amber-50 rounded-lg transition-all">
+                            <FaEdit size={14}/>
+                          </button>
+                          <button 
+                            onClick={() => handleDeleteVisitor(visitor.id)} 
+                            className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
+                          >
+                            <FaTrashAlt size={14}/>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
-        ))}
-      </div>
+
+          {/* --- PHONE CARD VIEW --- */}
+          <div className="md:hidden space-y-4">
+            {filteredVisitors.map((visitor) => (
+              <div key={visitor.id} className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm space-y-3">
+                <div className="flex justify-between items-start">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-xl overflow-hidden border border-slate-100 shadow-sm flex items-center justify-center bg-slate-50">
+                      {visitor.visitorPhoto ? (
+                        <img 
+                          src={visitor.visitorPhoto.trim().replace(/^"|"$/g, '').startsWith("data:image") 
+                            ? visitor.visitorPhoto.trim().replace(/^"|"$/g, '') 
+                            : `data:image/png;base64,${visitor.visitorPhoto.trim().replace(/^"|"$/g, '')}`} 
+                          alt="Visitor" 
+                          className="w-full h-full object-cover" 
+                        />
+                      ) : (
+                        <span className="text-lg font-bold text-[#E25A45]">
+                          {visitor.visitorName ? visitor.visitorName.charAt(0).toUpperCase() : "?"}
+                        </span>
+                      )}
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-slate-800 text-sm">{visitor.visitorName}</h3>
+                      <p className="text-[10px] font-bold text-[#E25A45]">{visitor.displayId}</p>
+                    </div>
+                  </div>
+                  <span className={`px-2 py-0.5 rounded-lg text-[9px] font-bold border ${getStatusStyles(visitor.status)}`}>
+                    {visitor.status}
+                  </span>
+                </div>
+
+                {/* INFO GRID */}
+                <div className="grid grid-cols-3 gap-2 border-t border-slate-50 pt-3">
+                  <div>
+                    <p className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Host</p>
+                    <p className="text-[10px] font-semibold text-slate-700 flex items-center gap-1 mt-0.5 truncate">
+                      <FaUserTie className="text-slate-400" size={8}/> {visitor.whomToMeet}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Date</p>
+                    <p className="text-[10px] font-semibold text-slate-700 flex items-center gap-1 mt-0.5">
+                      <FaCalendarAlt className="text-slate-400" size={8}/> {visitor.date || "N/A"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Time</p>
+                    <p className="text-[10px] font-bold text-emerald-600 flex items-center gap-1 mt-0.5">
+                      <FaClock size={8}/> {visitor.timeIn || "--:--"}
+                    </p>
+                  </div>
+                </div>
+
+                {/* --- PHONE CARD RESUME ATTACHMENT SECTION --- */}
+                {visitor.resumeFile && (
+                  <div className="p-2.5 bg-slate-50 rounded-xl flex items-center justify-between border border-slate-100/70">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <FaFilePdf size={14} className="text-[#E25A45] shrink-0" />
+                      <span className="text-[9px] font-bold text-slate-600 truncate uppercase">
+                        {visitor.visitorName ? `${visitor.visitorName}_Resume.pdf` : "RESUME.PDF"}
+                      </span>
+                    </div>
+                    <div className="flex gap-1.5 shrink-0">
+                      <button 
+                        onClick={() => openPdf(visitor.resumeFile)} 
+                        className="px-2.5 py-1 bg-white border border-slate-200 rounded-md text-[8px] font-bold text-slate-700 active:bg-slate-50 transition"
+                      >
+                        View
+                      </button>
+                      <a 
+                        href={visitor.resumeFile} 
+                        download={`Resume_${visitor.visitorName || "Visitor"}.pdf`} 
+                        className="px-2.5 py-1 bg-[#E25A45] text-white rounded-md text-[8px] font-bold flex items-center gap-1 shadow-sm active:opacity-90 transition"
+                      >
+                        <FaDownload size={7}/> Save
+                      </a>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex gap-2 pt-1">
+                  <button onClick={() => handleViewDetails(visitor)} className="flex-1 py-2 bg-blue-50 text-blue-600 rounded-xl text-[11px] font-bold flex items-center justify-center gap-2"><FaEye /> View</button>
+                  <button onClick={() => { setEditData({ id: visitor.id, status: visitor.status }); setShowEditModal(true); }} className="flex-1 py-2 bg-amber-50 text-amber-600 rounded-xl text-[11px] font-bold flex items-center justify-center gap-2"><FaEdit /> Edit</button>
+                  <button 
+                    onClick={() => handleDeleteVisitor(visitor.id)} 
+                    className="px-3 bg-red-50 text-red-500 rounded-xl"
+                  >
+                    <FaTrashAlt size={14}/>
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
 
       {/* --- CANCEL BY DATE MODAL --- */}
       {showCancelModal && (
