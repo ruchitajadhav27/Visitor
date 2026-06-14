@@ -157,30 +157,35 @@ const ManageSlots = () => {
   };
 
   const handleDeleteSlot = (slotId) => {
-    toast((t) => (
-      <div className="flex flex-col gap-3">
-        <p className="text-sm font-semibold text-white">
-          Are you sure you want to delete this slot?
-        </p>
-        <div className="flex justify-end gap-2">
-          <button
-            onClick={() => toast.dismiss(t.id)}
-            className="px-3 py-1 text-[10px] uppercase font-bold text-slate-400 hover:text-white transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={async () => {
-              toast.dismiss(t.id);
-              executeDelete(slotId);
-            }}
-            className="px-3 py-1 bg-red-500 text-[10px] uppercase font-bold text-white rounded-lg hover:bg-red-600 transition-colors"
-          >
-            Delete
-          </button>
+    toast((t) => {
+      let confirmed = false;
+      return (
+        <div className="flex flex-col gap-3">
+          <p className="text-sm font-semibold text-white">
+            Are you sure you want to delete this slot?
+          </p>
+          <div className="flex justify-end gap-2">
+            <button
+              onClick={() => toast.dismiss(t.id)}
+              className="px-3 py-1 text-[10px] uppercase font-bold text-slate-400 hover:text-white transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={() => {
+                if (confirmed) return;
+                confirmed = true;
+                toast.dismiss(t.id);
+                executeDelete(slotId);
+              }}
+              className="px-3 py-1 bg-red-500 text-[10px] uppercase font-bold text-white rounded-lg hover:bg-red-600 transition-colors"
+            >
+              Delete
+            </button>
+          </div>
         </div>
-      </div>
-    ), {
+      );
+    }, {
       duration: 6000,
       position: 'top-center',
       style: {
@@ -190,7 +195,11 @@ const ManageSlots = () => {
     });
   };
 
+  const deletingRef = React.useRef(new Set());
+
   const executeDelete = async (slotId) => {
+    if (deletingRef.current.has(slotId)) return;
+    deletingRef.current.add(slotId);
     const deletingToast = toast.loading("Deleting slot...");
     try {
       await axios.delete(`${API_URL}/api/appointments/${slotId}`);
@@ -199,6 +208,8 @@ const ManageSlots = () => {
     } catch (error) {
       toast.error("Error deleting slot.", { id: deletingToast, duration: 2000 });
       console.error("Delete error:", error);
+    } finally {
+      deletingRef.current.delete(slotId);
     }
   };
 
