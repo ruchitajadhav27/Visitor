@@ -132,18 +132,27 @@ const ManageSlots = () => {
     const hours12 = hours % 12 || 12;
     const formattedTime = `${String(hours12).padStart(2, '0')}:${minutes} ${period}`;
 
+    // Check for duplicate: same date + same time already exists as available slot
+    const duplicate = slots.find(
+      (s) => s.date?.split('T')[0] === selectedDate && s.timeIn === formattedTime
+    );
+    if (duplicate) {
+      toast.error(`Slot at ${formattedTime} on ${selectedDate} already exists.`, { duration: 2000 });
+      return;
+    }
+
     const loadingToast = toast.loading("Creating your slot...");
 
     try {
-      await axios.post(`${API_URL}/api/appointments/slots`,  {
+      await axios.post(`${API_URL}/api/appointments/slots`, {
         date: selectedDate,
         timeIn: formattedTime 
       });
-      toast.success("Slot created successfully!", { id: loadingToast });
+      toast.success("Slot created successfully!", { id: loadingToast, duration: 2000 });
       setTimeInput("");
       fetchSlots(); 
     } catch (err) {
-      toast.error("Failed to add slot. Please try again.", { id: loadingToast });
+      toast.error("Failed to add slot. Please try again.", { id: loadingToast, duration: 2000 });
     }
   };
 
@@ -186,37 +195,21 @@ const ManageSlots = () => {
     try {
       await axios.delete(`${API_URL}/api/appointments/${slotId}`);
       setSlots((prev) => prev.filter((s) => s.id !== slotId && s._id !== slotId));
-      toast.success("Slot removed successfully.", { id: deletingToast });
+      toast.success("Slot removed successfully.", { id: deletingToast, duration: 2000 });
     } catch (error) {
-      toast.error("Error deleting slot.", { id: deletingToast });
+      toast.error("Error deleting slot.", { id: deletingToast, duration: 2000 });
       console.error("Delete error:", error);
     }
   };
 
   return (
     <div className="space-y-6 md:space-y-8 animate-fadeIn px-2 md:px-0" style={{ fontFamily: "'Montserrat', sans-serif" }}>
-      <Toaster 
+      <Toaster
         position="top-right"
         reverseOrder={false}
         gutter={12}
-        toastOptions={{
-          style: {
-            marginRight: '-10px',
-            fontFamily: "'Montserrat', sans-serif",
-            fontWeight: '600',
-            fontSize: '14px',
-            borderRadius: '16px 0px 0px 16px',
-            background: '#0F172A',
-            color: '#fff',
-            padding: '20px',
-            boxShadow: '-10px 0px 30px rgba(0,0,0,0.2)',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-            borderRight: 'none',
-          },
-        }} 
+        toastOptions={{ duration: 2000 }}
       />
-
-      {/* Header Section */}
       <div>
         <h1 className="text-2xl md:text-3xl font-bold text-[#0F172A]">
           Manage <span className="text-[#E25A45]">Availability</span>
