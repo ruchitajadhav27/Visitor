@@ -5,23 +5,21 @@ import {
 } from "react-icons/fa";
 import API_URL from "../../api";
 
-const DashboardHome = () => {
+const DashboardHome = ({ visitorsCache }) => {
   const [visitors, setVisitors] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchDashboardData = async () => {
-      try {
-        const response = await axios.get(`${API_URL}/api/appointments/booked`);
-        setVisitors(response.data);
-      } catch (error) {
-        console.error("Error fetching dashboard data:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchDashboardData();
-  }, []);
+    if (visitorsCache !== null) {
+      setVisitors(visitorsCache);
+      setLoading(false);
+    } else {
+      // fallback: fetch independently if cache not ready
+      axios.get(`${API_URL}/api/appointments/booked`)
+        .then(res => { setVisitors(res.data); setLoading(false); })
+        .catch(() => setLoading(false));
+    }
+  }, [visitorsCache]);
 
   const normalizePurpose = (purpose) => {
   if (!purpose) return "Other";

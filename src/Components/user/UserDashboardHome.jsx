@@ -18,41 +18,39 @@ const UserDashboardHome = ({ setActiveTab, setSelectedSlot }) => {
   const userEmail = localStorage.getItem("userEmail");
 
   useEffect(() => {
-    // Inside useEffect -> fetchDashboardData
-const fetchDashboardData = async () => {
-  try {
-    setLoading(true);
-    
-    // 1. Fetch and Filter Available Slots (Front-end safety check)
-    const slotsRes = await axios.get(`${API_URL}/api/appointments/available`);
-    
-    const now = new Date();
-    const filteredSlots = slotsRes.data.filter(slot => {
-      const slotDateTime = new Date(`${slot.date} ${slot.timeIn}`);
-      return slotDateTime > now; // Only show slots in the future
-    });
+    const fetchDashboardData = async () => {
+      try {
+        setLoading(true);
+        
+        const slotsRes = await axios.get(`${API_URL}/api/appointments/available`);
+        
+        const now = new Date();
+        const filteredSlots = slotsRes.data.filter(slot => {
+          const slotDateTime = new Date(`${slot.date} ${slot.timeIn}`);
+          return slotDateTime > now;
+        });
 
-    setAvailableSlots(filteredSlots.slice(0, 8));
+        setAvailableSlots(filteredSlots.slice(0, 8));
 
-    // 2. Fetch User Stats
-    if (userEmail) {
-      const statsRes = await axios.get(`${API_URL}/api/appointments/user-stats?email=${userEmail}`);
-      
-      setStats({
-        scheduledCount: String(statsRes.data.scheduledCount || 0).padStart(2, '0'),
-        pastCount: String(statsRes.data.pastCount || 0).padStart(2, '0'),
-        nextMeeting: statsRes.data.nextAppointment 
-      });
-    }
-  } catch (err) {
-    console.error("Dashboard Data Error:", err);
-  } finally {
-    setLoading(false);
-  }
-};
+        if (userEmail) {
+          const statsRes = await axios.get(`${API_URL}/api/appointments/user-stats?email=${userEmail}`);
+          
+          setStats({
+            scheduledCount: String(statsRes.data.scheduledCount || 0).padStart(2, '0'),
+            pastCount: String(statsRes.data.pastCount || 0).padStart(2, '0'),
+            nextMeeting: statsRes.data.nextAppointment 
+          });
+        }
+      } catch (err) {
+        console.error("Dashboard Data Error:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
 
     fetchDashboardData();
-    const interval = setInterval(fetchDashboardData, 3000);
+    // Reduced from 3s to 60s — no need to hammer the backend every 3 seconds
+    const interval = setInterval(fetchDashboardData, 60000);
     return () => clearInterval(interval);
   }, [userEmail]);
 

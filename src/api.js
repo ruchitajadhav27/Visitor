@@ -3,9 +3,9 @@ const API_URL =
     ? "http://localhost:8080"
     : "https://visitor-backend-j21n.onrender.com";
 
-// Keep Render free-tier backend awake — use no-cors to avoid CORS block on ping
+// Keep Render free-tier backend awake — ping lightweight health endpoint every 4 minutes
 if (window.location.hostname !== "localhost") {
-  const ping = () => fetch(`${API_URL}/api/auth/login`, { method: "GET", mode: "no-cors" }).catch(() => {});
+  const ping = () => fetch(`${API_URL}/api/health`).catch(() => {});
   ping();
   setInterval(ping, 4 * 60 * 1000);
 }

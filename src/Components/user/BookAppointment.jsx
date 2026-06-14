@@ -25,14 +25,27 @@ const BookAppointment = () => {
   const capture = useCallback(() => {
     if (webcamRef.current) {
       const imageSrc = webcamRef.current.getScreenshot();
-      setFormData((prev) => ({ ...prev, visitorPhoto: imageSrc }));
+      // Compress the captured image before storing
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const MAX = 400;
+        const ratio = Math.min(MAX / img.width, MAX / img.height);
+        canvas.width = img.width * ratio;
+        canvas.height = img.height * ratio;
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        const compressed = canvas.toDataURL('image/jpeg', 0.6);
+        setFormData((prev) => ({ ...prev, visitorPhoto: compressed }));
+      };
+      img.src = imageSrc;
       setShowCamera(false);
     }
   }, [webcamRef]);
 
   useEffect(() => {
     fetchSlots();
-    const interval = setInterval(fetchSlots, 3000);
+    // Reduced from 3s to 30s — slots don't change every 3 seconds
+    const interval = setInterval(fetchSlots, 30000);
     return () => clearInterval(interval);
   }, []);
 
@@ -85,11 +98,10 @@ const fetchSlots = async () => {
 
   const handleResumeUpload = (e) => {
     const file = e.target.files[0];
-    
     if (file && file.type === "application/pdf") {
       const reader = new FileReader();
       reader.onloadend = () => {
-        setFormData({ ...formData, resumeFile: reader.result });
+        setFormData((prev) => ({ ...prev, resumeFile: reader.result }));
         toast.success("Resume attached successfully!");
       };
       reader.readAsDataURL(file);

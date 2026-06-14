@@ -6,7 +6,7 @@ import {
 } from "react-icons/fa";
 import API_URL from "../../api";
 
-const VisitorHistory = () => {
+const VisitorHistory = ({ visitorsCache }) => {
   const [visitors, setVisitors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState("All");
@@ -19,83 +19,29 @@ const VisitorHistory = () => {
   const purposes = ["All", "Business Meeting", "Interview", "Course Inquiry", "Job Discussion", "Client Visit"];
 
   useEffect(() => {
-    fetchData();
-  }, []);
-
-  const parseDateString = (dateString) => {
-    if (!dateString) return null;
-    const raw = String(dateString).trim();
-    const direct = new Date(raw);
-    if (!isNaN(direct.getTime())) return direct;
-    const normalized = raw.replace(/\//g, "-").replace(/\s+/g, " ");
-    const parts = normalized.split(/[- ]+/);
-    if (parts.length >= 3) {
-      const [p1, p2, p3] = parts;
-      const candidates = [];
-      if (p1.length === 4) {
-        candidates.push(`${p1}-${p2}-${p3}`);
-      }
-      if (p3.length === 4) {
-        candidates.push(`${p3}-${p2}-${p1}`);
-        candidates.push(`${p3}-${p1}-${p2}`);
-      }
-      for (const candidate of candidates) {
-        const attempt = new Date(candidate);
-        if (!isNaN(attempt.getTime())) return attempt;
-      }
+    if (visitorsCache !== null && visitorsCache !== undefined) {
+      // Use the already-fetched cache — instant, no API call
+      const sorted = [...visitorsCache]
+        .filter(v => v.visitorName && v.visitorName.trim() !== "")
+        .sort((a, b) => (a.date && b.date ? b.date.localeCompare(a.date) : 0));
+      setVisitors(sorted);
+      setLoading(false);
+    } else {
+      fetchData();
     }
-    return null;
-  };
-
-  const parseTimeString = (timeString) => {
-    if (!timeString) return { hours: 0, minutes: 0 };
-    const match = String(timeString).trim().match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
-    if (!match) return { hours: 0, minutes: 0 };
-    let [, hours, minutes, period] = match;
-    hours = Number(hours);
-    const mins = Number(minutes);
-    if (period) {
-      const ampm = period.toUpperCase();
-      if (ampm === "PM" && hours < 12) hours += 12;
-      if (ampm === "AM" && hours === 12) hours = 0;
-    }
-    return { hours, minutes: mins };
-  };
-
-  const parseObjectIdTimestamp = (id) => {
-    if (!id) return null;
-    const hex = String(id).trim().slice(0, 8);
-    if (/^[0-9a-fA-F]{8}$/.test(hex)) {
-      return new Date(parseInt(hex, 16) * 1000);
-    }
-    return null;
-  };
-
-  const getVisitorTimestamp = (visitor) => {
-    const date = parseDateString(visitor.date)
-      || parseDateString(visitor.createdAt)
-      || parseDateString(visitor.updatedAt)
-      || parseObjectIdTimestamp(visitor._id || visitor.id)
-      || new Date(0);
-
-    const time = parseTimeString(visitor.timeIn || visitor.time || "00:00");
-    const timestamp = new Date(date);
-    timestamp.setHours(time.hours, time.minutes, 0, 0);
-    return isNaN(timestamp.getTime()) ? 0 : timestamp.getTime();
-  };
+  }, [visitorsCache]);
 
   const fetchData = async () => {
     try {
       setLoading(true);
-      const response = await axios.get(`${API_URL}/api/appointments/all`);
+      // Use /booked instead of /all — filters out empty slots server-side, much faster
+      const response = await axios.get(`${API_URL}/api/appointments/booked`);
       const actualVisits = response.data
-        .map((v, index) => ({ ...v, _originalOrder: index }))
         .filter(v => v.visitorName && v.visitorName.trim() !== "")
         .sort((a, b) => {
-          const aTs = getVisitorTimestamp(a);
-          const bTs = getVisitorTimestamp(b);
-          if (aTs !== bTs) return bTs - aTs;
-          return b._originalOrder - a._originalOrder;
+          // Simple sort by date string descending — no complex parsing needed
+          if (a.date && b.date) return b.date.localeCompare(a.date);
+          return 0;
         });
       setVisitors(actualVisits);
     } catch (error) {
@@ -159,8 +105,13 @@ const VisitorHistory = () => {
     }
   };
 
-  const handleViewDetails = (visitor, index) => {
-    setSelectedVisitor({ ...visitor, displayId: formatVisitorId(index, visitors.length) });
+  const handleViewDetails = async (visitor, index) => {
+    try {
+      const res = await axios.get(`${API_URL}/api/appointments/detail/${visitor.id || visitor._id}`);
+      setSelectedVisitor({ ...res.data, displayId: formatVisitorId(index, visitors.length) });
+    } catch {
+      setSelectedVisitor({ ...visitor, displayId: formatVisitorId(index, visitors.length) });
+    }
     setShowModal(true);
   };
 

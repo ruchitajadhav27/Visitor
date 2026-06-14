@@ -9,9 +9,9 @@ import toast, { Toaster } from "react-hot-toast";
 import API_URL from "../../api";
 
 
-const VisitorManagement = () => {
+const VisitorManagement = ({ visitorsCache, setVisitorsCache }) => {
   const [visitors, setVisitors] = useState([]);
-  const [loading, setLoading] = useState(true); // Added loading state
+  const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedVisitor, setSelectedVisitor] = useState(null); 
@@ -27,21 +27,26 @@ const VisitorManagement = () => {
   const statuses = ["All", "Pending", "Approved", "On-Hold", "Declined", "Visited", "Not Visited"];
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setLoading(true); // Start loading animation
-        const response = await axios.get(`${API_URL}/api/appointments/booked`);
-        console.log("Sample visitor data:", response.data[0]);
-        setVisitors(response.data);
-      } catch (error) {
-        console.error("Error fetching data:", error);
-        toast.error("Failed to load visitor records.");
-      } finally {
-        setLoading(false); // Stop loading animation
-      }
-    };
-    fetchData();
-  }, []);
+    if (visitorsCache !== null && visitorsCache !== undefined) {
+      setVisitors(visitorsCache);
+      setLoading(false);
+    } else {
+      const fetchData = async () => {
+        try {
+          setLoading(true);
+          const response = await axios.get(`${API_URL}/api/appointments/booked`);
+          setVisitors(response.data);
+          if (setVisitorsCache) setVisitorsCache(response.data);
+        } catch (error) {
+          console.error("Error fetching data:", error);
+          toast.error("Failed to load visitor records.");
+        } finally {
+          setLoading(false);
+        }
+      };
+      fetchData();
+    }
+  }, [visitorsCache]);
 
   const allFilteredVisitors = [...visitors]
     .map((v, index) => ({
@@ -113,14 +118,23 @@ const VisitorManagement = () => {
     }
   };
 
-  const handleViewDetails = (visitor) => {
-    let photo = null;
-    if (visitor.visitorPhoto) {
-      const cleanBase64 = visitor.visitorPhoto.trim().replace(/^"|"$/g, '');
-      photo = cleanBase64.startsWith("data:image") ? cleanBase64 : `data:image/png;base64,${cleanBase64}`;
+  const handleViewDetails = async (visitor) => {
+    try {
+      const id = visitor.id || visitor._id;
+      const res = await axios.get(`${API_URL}/api/appointments/detail/${id}`);
+      const full = res.data;
+      let photo = null;
+      if (full.visitorPhoto) {
+        const cleanBase64 = full.visitorPhoto.trim().replace(/^"|"$/g, '');
+        photo = cleanBase64.startsWith("data:image") ? cleanBase64 : `data:image/png;base64,${cleanBase64}`;
+      }
+      setSelectedVisitor({ ...full, displayId: visitor.displayId, visitorPhoto: photo });
+      setShowModal(true);
+    } catch (err) {
+      console.error("Detail fetch failed:", err);
+      setSelectedVisitor({ ...visitor });
+      setShowModal(true);
     }
-    setSelectedVisitor({ ...visitor, visitorPhoto: photo });
-    setShowModal(true);
   };
 
   const handleCancelByDate = async () => {
@@ -606,20 +620,68 @@ const VisitorManagement = () => {
                 </div>
               </div>
 
-              {selectedVisitor.resumeFile && (
-                <div className="p-4 bg-slate-50 rounded-2xl flex items-center justify-between border border-slate-100">
-                  <div className="flex items-center gap-3">
-                    <FaFilePdf size={18} className="text-[#E25A45]" />
-                    <span className="text-[10px] font-bold text-slate-700">RESUME.PDF</span>
+              {(() => {
+                const rf = selectedVisitor.resumeFile;
+                const hasReal = rf && rf !== "HAS_RESUME";
+                const hasSentinel = !hasReal && selectedVisitor.hasResumeFile;
+                if (hasReal) return (
+                  <div className="border border-slate-200 rounded-2xl overflow-hidden">
+                    <div className="bg-slate-50 px-4 py-2.5 border-b border-slate-200">
+                      <p className="text-[9px] font-black text-[#0F172A]/40 uppercase tracking-wider">Resume / CV</p>
+                    </div>
+                    <div className="p-4 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center shrink-0 border border-red-100">
+                          <FaFilePdf size={18} className="text-[#E25A45]" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-bold text-slate-800 truncate">
+                            {selectedVisitor.visitorName ? `${selectedVisitor.visitorName}_Resume.pdf` : "Resume.pdf"}
+                          </p>
+                          <p className="text-[9px] text-slate-400 font-medium">PDF Document</p>
+                        </div>
+                      </div>
+                      <div className="flex gap-2 shrink-0">
+                        <button
+                          onClick={() => openPdf(rf)}
+                          className="flex items-center gap-1.5 px-3 py-2 bg-white border border-slate-200 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-600 text-slate-600 rounded-xl text-[10px] font-bold transition-all"
+                        >
+                          <FaEye size={10} /> View
+                        </button>
+                        <a
+                          href={rf}
+                          download={`Resume_${selectedVisitor.visitorName || "Visitor"}.pdf`}
+                          className="flex items-center gap-1.5 px-3 py-2 bg-[#E25A45] hover:bg-[#d14d3a] text-white rounded-xl text-[10px] font-bold transition-all shadow-sm"
+                        >
+                          <FaDownload size={10} /> Download
+                        </a>
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex gap-2">
-                    <button onClick={() => openPdf(selectedVisitor.resumeFile)} className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-[9px] font-bold">View</button>
-                    <a href={selectedVisitor.resumeFile} download={`Resume_${selectedVisitor.visitorName}.pdf`} className="px-3 py-1.5 bg-[#E25A45] text-white rounded-lg text-[9px] font-bold shadow-md flex items-center gap-1">
-                      <FaDownload size={9}/> Save
-                    </a>
+                );
+                if (hasSentinel) return (
+                  <div className="border border-amber-100 bg-amber-50 rounded-2xl p-4 flex items-center gap-3">
+                    <div className="w-10 h-10 bg-amber-100 rounded-xl flex items-center justify-center shrink-0">
+                      <FaFilePdf size={16} className="text-amber-500" />
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold text-amber-700">Resume attached — reopen to load</p>
+                      <p className="text-[9px] text-amber-400">Click View again to fetch full data</p>
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+                return (
+                  <div className="border border-dashed border-slate-200 rounded-2xl p-4 flex items-center gap-3">
+                    <div className="w-10 h-10 bg-slate-50 rounded-xl flex items-center justify-center shrink-0">
+                      <FaFilePdf size={16} className="text-slate-300" />
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold text-slate-400">No Resume Attached</p>
+                      <p className="text-[9px] text-slate-300">Visitor did not upload a resume</p>
+                    </div>
+                  </div>
+                );
+              })()}
 
               <button onClick={() => setShowModal(false)} className="w-full py-3.5 bg-[#0F172A] text-white rounded-xl text-[11px] font-bold uppercase tracking-widest active:scale-[0.98] transition-all">
                 Close Record

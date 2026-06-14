@@ -10,7 +10,7 @@ import toast, { Toaster } from "react-hot-toast";
 import API_URL from "../../api";
 import useWebPush from "../../useWebPush"; 
 
-const MyMeetings = () => {
+const MyMeetings = ({ meetingsCache, setMeetingsCache }) => {
   useWebPush();
   const [meetings, setMeetings] = useState([]);
   const [availableSlots, setAvailableSlots] = useState([]);
@@ -34,33 +34,41 @@ const MyMeetings = () => {
 
   const statuses = ["All", "Pending", "Approved", "Declined" ,"Visited", "Not Visited"];
 
-  const fetchMeetings = useCallback(async () => {
+  const fetchMeetings = useCallback(async (showSpinner = true) => {
     const userEmail = localStorage.getItem("userEmail");
     if (!userEmail) return setLoading(false);
     try {
-      setLoading(true);
+      if (showSpinner) setLoading(true);
       const response = await axios.get(`${API_URL}/api/appointments/my-meetings`, {
         params: { email: userEmail }
       });
-      setMeetings(Array.isArray(response.data) ? response.data : []);
+      const data = Array.isArray(response.data) ? response.data : [];
+      setMeetings(data);
+      if (setMeetingsCache) setMeetingsCache(data);
     } catch (error) { 
       console.error(error); 
     } finally { 
       setLoading(false); 
     }
-  }, []);
+  }, [setMeetingsCache]);
 
-  const fetchSlots = async () => {
+  const fetchSlots = useCallback(async () => {
     try {
       const res = await axios.get(`${API_URL}/api/appointments/available`);
       setAvailableSlots(res.data);
     } catch (err) { console.error(err); }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchMeetings();
-    fetchSlots();
-  }, [fetchMeetings]);
+    if (meetingsCache !== null && meetingsCache !== undefined) {
+      // Use cache instantly — no spinner, no API call
+      setMeetings(meetingsCache);
+      setLoading(false);
+      fetchSlots(); // still fetch slots in background (lightweight)
+    } else {
+      Promise.all([fetchMeetings(true), fetchSlots()]);
+    }
+  }, []);  // eslint-disable-line react-hooks/exhaustive-deps
 
   // --- 1. EMAIL SYNC LOGIC ---
   useEffect(() => {
@@ -211,7 +219,7 @@ const MyMeetings = () => {
     try {
       await axios.put(`${API_URL}/api/appointments/cancel/${targetId}`);
       toast.success("Meeting cancelled successfully!", { id: cancelToast });
-      fetchMeetings();
+      fetchMeetings(false);
       fetchSlots();
     } catch (error) {
       console.error(error);
@@ -250,7 +258,7 @@ const MyMeetings = () => {
       await axios.put(`${API_URL}/api/appointments/reschedule/${oldSlotId}`, updatePayload);
       toast.success("Appointment updated successfully!", { id: updateToast });
       setShowEditModal(false);
-      fetchMeetings();
+      fetchMeetings(false);
       fetchSlots();
     } catch (error) {
       console.error(error);
@@ -518,7 +526,19 @@ const MyMeetings = () => {
                           const file = e.target.files[0];
                           if (file) {
                             const reader = new FileReader();
-                            reader.onloadend = () => setFormData({...formData, visitorPhoto: reader.result});
+                            reader.onloadend = () => {
+                              const img = new Image();
+                              img.onload = () => {
+                                const canvas = document.createElement('canvas');
+                                const MAX = 400;
+                                const ratio = Math.min(MAX / img.width, MAX / img.height);
+                                canvas.width = img.width * ratio;
+                                canvas.height = img.height * ratio;
+                                canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                                setFormData({...formData, visitorPhoto: canvas.toDataURL('image/jpeg', 0.6)});
+                              };
+                              img.src = reader.result;
+                            };
                             reader.readAsDataURL(file);
                           }
                         }}
