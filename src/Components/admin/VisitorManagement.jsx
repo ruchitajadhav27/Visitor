@@ -20,6 +20,8 @@ const VisitorManagement = () => {
   const [editData, setEditData] = useState({ id: "", status: "" });
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancelDate, setCancelDate] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const PAGE_SIZE = 5;
 
   const editableStatuses = ["Pending", "Approved", "On-Hold", "Declined", "Visited", "Not Visited"];
   const statuses = ["All", "Pending", "Approved", "On-Hold", "Declined", "Visited", "Not Visited"];
@@ -41,7 +43,7 @@ const VisitorManagement = () => {
     fetchData();
   }, []);
 
-  const filteredVisitors = [...visitors]
+  const allFilteredVisitors = [...visitors]
     .map((v, index) => ({
       ...v,
       // Assign its absolute VIS ID sequentially based on its creation index 
@@ -52,13 +54,20 @@ const VisitorManagement = () => {
       const matchesTab = activeFilter === "All" || v.status === activeFilter;
       const searchLower = searchQuery.toLowerCase();
       const searchId = v.displayId.toLowerCase();
-      
       return matchesTab && (
         v.visitorName?.toLowerCase().includes(searchLower) || 
         searchId.includes(searchLower) ||
         v.timeIn?.toLowerCase().includes(searchLower)
       );
     });
+
+  const totalPages = Math.ceil(allFilteredVisitors.length / PAGE_SIZE);
+  const filteredVisitors = allFilteredVisitors.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  const handlePageChange = (page) => setCurrentPage(Math.max(1, Math.min(page, totalPages)));
+
+  // Reset to page 1 when filter or search changes
+  React.useEffect(() => { setCurrentPage(1); }, [activeFilter, searchQuery]);
 
   const getStatusStyles = (status) => {
     switch (status) {
@@ -339,7 +348,32 @@ const VisitorManagement = () => {
             </div>
           </div>
 
-          {/* --- PHONE CARD VIEW --- */}
+          {/* --- PAGINATION --- */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between mt-4 px-1">
+              <p className="text-xs text-slate-400 font-semibold">
+                Showing {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, allFilteredVisitors.length)} of {allFilteredVisitors.length}
+              </p>
+              <div className="flex items-center gap-2">
+                <button onClick={() => handlePageChange(currentPage - 1)} disabled={currentPage === 1}
+                  className="p-2 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-30">
+                  <FaChevronLeft size={12}/>
+                </button>
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
+                  <button key={p} onClick={() => handlePageChange(p)}
+                    className={`w-8 h-8 rounded-lg text-xs font-bold border transition-all ${
+                      p === currentPage ? "bg-[#E25A45] text-white border-[#E25A45]" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                    }`}>{p}</button>
+                ))}
+                <button onClick={() => handlePageChange(currentPage + 1)} disabled={currentPage === totalPages}
+                  className="p-2 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-30">
+                  <FaChevronRight size={12}/>
+                </button>
+              </div>
+            </div>
+          )}
+
+      {/* --- PHONE CARD VIEW --- */}
           <div className="md:hidden space-y-4">
             {filteredVisitors.map((visitor) => (
               <div key={visitor.id} className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm space-y-3">

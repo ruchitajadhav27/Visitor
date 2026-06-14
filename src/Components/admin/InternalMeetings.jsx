@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { FaProjectDiagram, FaCalendarAlt, FaClock, FaUsers, FaSearch, FaTrashAlt, FaEraser } from "react-icons/fa";
+import { FaProjectDiagram, FaCalendarAlt, FaClock, FaUsers, FaSearch, FaTrashAlt, FaEraser, FaChevronLeft, FaChevronRight } from "react-icons/fa";
 import toast, { Toaster } from "react-hot-toast";
 import API_URL from "../../api";
 
@@ -8,6 +8,8 @@ const InternalMeetings = () => {
   const [meetings, setMeetings] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const PAGE_SIZE = 5;
 
   // Helper function to convert 21:14 to 09:14 PM
   const formatTime = (timeString) => {
@@ -142,14 +144,20 @@ const InternalMeetings = () => {
     });
   };
 
-  // Sort by ID sequentially in reverse order so recent records float to the top
-  const filteredMeetings = meetings
+  const allFilteredMeetings = meetings
     .filter(m => m.projectName?.toLowerCase().includes(searchQuery.toLowerCase()))
     .sort((a, b) => {
       const idA = a.id || a._id || "";
       const idB = b.id || b._id || "";
-      return idB.localeCompare(idA); // Descending order
+      return idB.localeCompare(idA);
     });
+
+  const totalPages = Math.ceil(allFilteredMeetings.length / PAGE_SIZE);
+  const filteredMeetings = allFilteredMeetings.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const handlePageChange = (page) => setCurrentPage(Math.max(1, Math.min(page, totalPages)));
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  React.useEffect(() => { setCurrentPage(1); }, [searchQuery]);
 
   return (
     <div className="space-y-6" style={{ fontFamily: "'Montserrat', sans-serif" }}>
@@ -279,6 +287,31 @@ const InternalMeetings = () => {
           </div>
         )}
       </div>
+
+      {/* PAGINATION */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between mt-4 px-1">
+          <p className="text-xs text-slate-400 font-semibold">
+            Showing {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, allFilteredMeetings.length)} of {allFilteredMeetings.length}
+          </p>
+          <div className="flex items-center gap-2">
+            <button onClick={() => handlePageChange(currentPage - 1)} disabled={currentPage === 1}
+              className="p-2 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-30">
+              <FaChevronLeft size={12}/>
+            </button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
+              <button key={p} onClick={() => handlePageChange(p)}
+                className={`w-8 h-8 rounded-lg text-xs font-bold border transition-all ${
+                  p === currentPage ? "bg-[#E25A45] text-white border-[#E25A45]" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                }`}>{p}</button>
+            ))}
+            <button onClick={() => handlePageChange(currentPage + 1)} disabled={currentPage === totalPages}
+              className="p-2 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-30">
+              <FaChevronRight size={12}/>
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

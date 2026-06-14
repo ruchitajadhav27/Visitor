@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { 
   FaSearch, FaEye, FaFilePdf, FaDownload, FaHistory, 
-  FaUserTie, FaClock, FaCalendarAlt, FaTimes 
+  FaUserTie, FaClock, FaCalendarAlt, FaTimes, FaChevronLeft, FaChevronRight
 } from "react-icons/fa";
 import API_URL from "../../api";
 
@@ -13,6 +13,8 @@ const VisitorHistory = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedVisitor, setSelectedVisitor] = useState(null);
   const [showModal, setShowModal] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const PAGE_SIZE = 5;
 
   const purposes = ["All", "Business Meeting", "Interview", "Course Inquiry", "Job Discussion", "Client Visit"];
 
@@ -124,7 +126,7 @@ const VisitorHistory = () => {
 
   const formatVisitorId = (index, total) => `HIS-${(total - index).toString().padStart(3, '0')}`;
 
-  const filteredVisitors = visitors.filter((v) => {
+  const allFilteredVisitors = visitors.filter((v) => {
     const matchesTab = activeFilter === "All" || v.purpose === activeFilter;
     const searchLower = searchQuery.toLowerCase();
     return matchesTab && (
@@ -132,6 +134,13 @@ const VisitorHistory = () => {
       v.email?.toLowerCase().includes(searchLower)
     );
   });
+
+  const totalPages = Math.ceil(allFilteredVisitors.length / PAGE_SIZE);
+  const filteredVisitors = allFilteredVisitors.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const handlePageChange = (page) => setCurrentPage(Math.max(1, Math.min(page, totalPages)));
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  React.useEffect(() => { setCurrentPage(1); }, [activeFilter, searchQuery]);
 
   const openPdf = (base64String) => {
     try {
@@ -366,6 +375,31 @@ const VisitorHistory = () => {
           {!loading && filteredVisitors.length === 0 && (
             <div className="text-center py-12 bg-white rounded-2xl border border-dashed border-slate-200 text-slate-400 font-medium text-sm">
               No historic records matching your parameters were identified.
+            </div>
+          )}
+
+          {/* PAGINATION */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between mt-4 px-1">
+              <p className="text-xs text-slate-400 font-semibold">
+                Showing {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, allFilteredVisitors.length)} of {allFilteredVisitors.length}
+              </p>
+              <div className="flex items-center gap-2">
+                <button onClick={() => handlePageChange(currentPage - 1)} disabled={currentPage === 1}
+                  className="p-2 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-30">
+                  <FaChevronLeft size={12}/>
+                </button>
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
+                  <button key={p} onClick={() => handlePageChange(p)}
+                    className={`w-8 h-8 rounded-lg text-xs font-bold border transition-all ${
+                      p === currentPage ? "bg-[#E25A45] text-white border-[#E25A45]" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                    }`}>{p}</button>
+                ))}
+                <button onClick={() => handlePageChange(currentPage + 1)} disabled={currentPage === totalPages}
+                  className="p-2 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-30">
+                  <FaChevronRight size={12}/>
+                </button>
+              </div>
             </div>
           )}
         </>
