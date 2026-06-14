@@ -162,6 +162,7 @@ const UserLogin = ({ onBack , onLoginSuccess}) => {
                         required
                         value={email}
                         onChange={(e)=>setEmail(e.target.value.toLowerCase())}
+                        autoComplete="email"
                         className="bg-transparent w-full text-white outline-none text-base md:text-xl"
                         placeholder="yourname@example.com"
                       />
@@ -174,6 +175,7 @@ const UserLogin = ({ onBack , onLoginSuccess}) => {
                         value={otp}
                         onChange={(e)=>setOtp(e.target.value)}
                         maxLength={6}
+                        autoComplete="one-time-code"
                         className="bg-transparent w-full text-white outline-none text-2xl md:text-3xl text-center tracking-[8px] md:tracking-[15px] font-black"
                         placeholder="000000"
                       />

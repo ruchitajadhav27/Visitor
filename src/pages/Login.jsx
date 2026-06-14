@@ -87,6 +87,7 @@ function Login({ onBack, onLoginSuccess }) {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="Enter your username"
+                  autoComplete="username"
                   className="bg-slate-800/50 border border-slate-700 
                              rounded-xl md:rounded-2xl 
                              p-3 md:p-4 
@@ -107,6 +108,7 @@ function Login({ onBack, onLoginSuccess }) {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
+                    autoComplete="current-password"
                     className="w-full bg-slate-800/50 border border-slate-700 
                                rounded-xl md:rounded-2xl 
                                p-3 md:p-4 

@@ -3,11 +3,11 @@ const API_URL =
     ? "http://localhost:8080"
     : "https://visitor-backend-j21n.onrender.com";
 
-// Keep Render free-tier backend awake by pinging every 5 minutes
+// Keep Render free-tier backend awake — use no-cors to avoid CORS block on ping
 if (window.location.hostname !== "localhost") {
-  const ping = () => fetch(`${API_URL}/api/appointments/booked`, { method: "HEAD" }).catch(() => {});
+  const ping = () => fetch(`${API_URL}/api/auth/login`, { method: "GET", mode: "no-cors" }).catch(() => {});
   ping();
-  setInterval(ping, 5 * 60 * 1000);
+  setInterval(ping, 4 * 60 * 1000);
 }
 
 export default API_URL;
